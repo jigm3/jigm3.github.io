@@ -52,12 +52,46 @@ const setB=v=>{if(v===bb)return;bb=v;br.classList.toggle('bo',v);const t=v?br.da
 br.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')setB(true);});br.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')setB(false);});
 br.addEventListener('focus',()=>setB(true));br.addEventListener('blur',()=>setB(false));}}
 
+/* Page transitions: the old page drifts out, the new one glides in, and the word you clicked becomes the title */
+const PAGES=['index','roots','projects','community','work','contact'];
+const pgOf=u=>{const m=new URL(u,location.href).pathname.match(/([\w-]+)\.html$/);return m?m[1]:'index';};
+const here=pgOf(location.href);
+let clicked=null,named=null;
+document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(a)clicked={a,t:Date.now()};},true);
+const peek=()=>{try{const v=JSON.parse(sessionStorage.getItem('jt-vt')||'null');return v&&v.to===here&&Date.now()-v.at<5000?v:null;}catch(e){return null;}};
+const arriving=peek();
+addEventListener('pageswap',e=>{
+  if(!e.viewTransition)return;
+  const url=e.activation&&e.activation.entry&&e.activation.entry.url||(clicked&&clicked.a.href);if(!url)return;
+  const to=pgOf(url),fi=PAGES.indexOf(here),ti=PAGES.indexOf(to);if(ti<0||to===here)return;
+  const type=to==='index'?'down':here==='index'?'up':ti>fi?'fwd':'back';
+  const main=document.getElementById('main');let title=false;
+  const trav=e.activation&&e.activation.navigationType==='traverse';
+  if(!trav&&clicked&&Date.now()-clicked.t<3000&&to!=='index'&&pgOf(clicked.a.href)===to&&clicked.a.closest('nav')&&!still){
+    const r=clicked.a.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight){named=clicked.a;named.style.viewTransitionName='ptitle';title=true;}}
+  try{e.viewTransition.types.add(type);}catch(err){}
+  try{sessionStorage.setItem('jt-vt',JSON.stringify({from:here,to,type,title,ot:main?main.getBoundingClientRect().top:0,at:Date.now()}));}catch(err){}
+});
+const unname=()=>{if(named){named.style.viewTransitionName='';named=null;}};
+addEventListener('pageshow',unname);
+addEventListener('pagereveal',e=>{
+  unname();
+  const v=peek();try{sessionStorage.removeItem('jt-vt');}catch(err){}
+  const vt=e.viewTransition;if(!vt||!v)return;
+  try{vt.types.add(v.type);}catch(err){}
+  const main=document.getElementById('main'),root=document.documentElement;
+  root.style.setProperty('--vt-dy',((v.ot||0)-(main?main.getBoundingClientRect().top:0))+'px');
+  const h=v.title&&document.querySelector('.phead h1');if(h)h.style.viewTransitionName='ptitle';
+  vt.finished.finally(()=>{root.style.removeProperty('--vt-dy');if(h)h.style.viewTransitionName='';});
+});
+if(!still&&!('onpagereveal' in window))document.documentElement.classList.add('novt');
+
 /* Page title: words rise in, ring glyph draws itself, Tibetan word types in */
 if(ok){try{
   const {animate,stagger,splitText,createDrawable}=A;
   const h=document.querySelector('.phead h1');
-  if(h){const sp=splitText(h,{words:{wrap:'clip'}});
-    animate(sp.words,{y:['110%','0%'],opacity:[0,1],duration:1300,ease:'out(4)',delay:stagger(130,{start:180})});
+  if(h){const morph=arriving&&arriving.title;const sp=morph?{words:[]}:splitText(h,{words:{wrap:'clip'}});
+    if(!morph)animate(sp.words,{y:['110%','0%'],opacity:[0,1],duration:1300,ease:'out(4)',delay:stagger(130,{start:180})});
     const after=document.querySelectorAll('.phead .lede, .phead .bo-word');
     animate(after,{y:[18,0],opacity:[0,1],duration:1100,ease:'out(3)',delay:stagger(120,{start:380+sp.words.length*130})});}
   document.querySelectorAll('.phead .glyph').forEach(g=>{const d=createDrawable(g.querySelectorAll('circle,rect'));A.set(d,{draw:'0 0'});animate(d,{draw:['0 0','0 1'],duration:1900,ease:'inOut(3)',delay:stagger(220,{reversed:true,start:120})});});

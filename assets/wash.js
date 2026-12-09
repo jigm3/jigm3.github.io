@@ -39,7 +39,7 @@ addEventListener('pointermove',e=>{tmx=e.clientX/innerWidth;tmy=1-e.clientY/inne
 function draw(now){const T=still?12:(now-t0)/1000;const ts=scrollY/innerHeight*.35;sy+=(ts-sy)*.08;const dv=Math.min(1,Math.abs(scrollY-lastS)/60);lastS=scrollY;vel+=(dv-vel)*.06;mx+=(tmx-mx)*.04;my+=(tmy-my)*.04;
   gl.uniform1f(U.T,T);gl.uniform1f(U.S,still?scrollY/innerHeight*.35:sy);gl.uniform1f(U.V,vel);gl.uniform2f(U.M,mx,my);gl.drawArrays(gl.TRIANGLES,0,3);}
 function loop(now){if(!vis)return;requestAnimationFrame(loop);if(now-last<33)return;last=now;draw(now);}
-resize();colors();draw(performance.now());cv.classList.add('on');
+resize();colors();draw(performance.now());if(tOff>0)cv.style.transition='none';cv.classList.add('on');
 if(still){addEventListener('scroll',()=>requestAnimationFrame(draw),{passive:true});}else requestAnimationFrame(loop);
 addEventListener('resize',()=>{resize();draw(performance.now());});
 document.addEventListener('visibilitychange',()=>{vis=!document.hidden;if(vis&&!still)requestAnimationFrame(loop);});
