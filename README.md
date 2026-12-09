@@ -1,11 +1,10 @@
 # Jigme Thupten
 
-My personal site: a sand mandala built with Three.js and Anime.js. Each ring of the mandala is a section of the page, from my roots at the center out to contact on the fire ring.
+My personal site, live at [jigm3.github.io](https://jigm3.github.io). It's built around a sand mandala: the home page is the mandala, and each of its rings opens a page, from my roots at the center out to contact on the fire ring.
 
-It's a single static page with no build step. Open `index.html` locally, or serve the folder with GitHub Pages.
+- `index.html` is home: my name and the 3D sand mandala (Three.js)
+- `roots.html`, `projects.html`, `community.html`, `work.html` and `contact.html` are the five ring pages
+- `assets/` holds the shared styles and scripts, including the flowing watercolor background (a small WebGL shader)
+- `img/` holds project screenshots, logos, the Roots photos and the Anatomy Type figures rendered from [Anatomy Type](https://github.com/jigm3/Anatomy-Type)
 
-- `index.html` holds the whole site (styles and scripts included)
-- `img/` holds the project images
-- `img/at/` holds the Anatomy Type figures and their turntable frames, rendered from [Anatomy Type](https://github.com/jigm3/Anatomy-Type)
-
-Libraries load from public CDNs: Three.js r128 (cdnjs) and Anime.js 4.5.0 (jsDelivr), plus Google Fonts.
+It's plain static files with no build step. Libraries load from public CDNs: Three.js r128 (cdnjs) and Anime.js 4.5.0 (jsDelivr), plus Google Fonts.

@@ -1,0 +1,91 @@
+/* Shared behaviour for every page: theme, flags, top bar, brand, title reveals, motion, page transitions */
+(function(){
+const A=window.anime,still=matchMedia('(prefers-reduced-motion: reduce)').matches,ok=!!A&&!still;
+const tib='ཀཁགངཅཆཇཉཏཐདནཔཕབམཙཚཛཝཞཟའཡརལཤསཧཨ';
+const root=document.documentElement,PAGE=document.body.dataset.page||'home';
+const ORDER=['roots','projects','community','work','contact'];
+window.jtUtil={A,ok,still,tib};
+
+/* Theme picker */
+const themeBtns=[...document.querySelectorAll('.themes button')];
+const curTheme=()=>root.classList.contains('jt-esp')?'espresso':root.classList.contains('jt-dark')?'dark':root.classList.contains('jt-bone')?'light':'indigo';
+const paintTheme=()=>{const t=curTheme();themeBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)));};
+themeBtns.forEach(b=>b.addEventListener('click',()=>{root.classList.toggle('jt-bone',b.dataset.t==='light');root.classList.toggle('jt-dark',b.dataset.t==='dark');root.classList.toggle('jt-esp',b.dataset.t==='espresso');try{localStorage.setItem('jt-theme',b.dataset.t)}catch(e){}paintTheme();}));
+paintTheme();
+
+/* AGGAA flags: one flag per page, filled as you move outward through the mandala */
+const flags=document.getElementById('flags'),ftip=document.getElementById('flagtip');
+if(flags){const fsegs=[...flags.children],pi=ORDER.indexOf(PAGE);
+  const prog=()=>{const h=root.scrollHeight-innerHeight,p=h>8?Math.min(1,Math.max(0,scrollY/h)):1;
+    fsegs.forEach((el,i)=>el.style.setProperty('--f',(i<pi?1:i===pi?Math.max(.12,p):0).toFixed(3)));};
+  addEventListener('scroll',()=>requestAnimationFrame(prog),{passive:true});addEventListener('resize',prog);prog();
+  let ftimer;const fopen=v=>{clearTimeout(ftimer);flags.classList.toggle('open',v);ftip.classList.toggle('open',v);flags.setAttribute('aria-expanded',String(v));};
+  flags.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')fopen(true);});
+  [flags,ftip].forEach(el=>el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')ftimer=setTimeout(()=>fopen(false),350);}));
+  ftip.addEventListener('pointerenter',()=>clearTimeout(ftimer));
+  flags.addEventListener('click',e=>{if(e.pointerType!=='mouse')fopen(!flags.classList.contains('open'));});
+  flags.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fopen(!flags.classList.contains('open'));}if(e.key==='Escape')fopen(false);});
+  const fd=document.getElementById('flagDna');
+  if(fd&&PAGE==='home')fd.addEventListener('click',e=>{e.preventDefault();fopen(false);if(window.jtHelix)window.jtHelix(true);});
+}
+
+/* Top bar: current page, and it tucks away while you scroll down */
+{const bar=document.getElementById('topbar'),ph=document.getElementById('topph');
+if(bar){
+  bar.querySelectorAll('nav a').forEach(a=>{const on=a.dataset.p===PAGE;a.setAttribute('aria-current',on?'page':'false');});
+  let stuck=false,lastY=scrollY,trig=0,ticking=false;
+  const measure=()=>{trig=(ph.getBoundingClientRect().top+scrollY)+(stuck?0:bar.offsetHeight)+40;};
+  function upd(){ticking=false;const y=scrollY,want=y>trig;
+    if(want!==stuck){stuck=want;if(stuck){ph.style.height=bar.offsetHeight+'px';bar.classList.add('stuck','hide');requestAnimationFrame(()=>bar.classList.toggle('hide',y>lastY&&y>trig+200));}else{bar.classList.remove('stuck','hide');ph.style.height='0';}}
+    else if(stuck){const d=y-lastY;if(d>6&&!bar.contains(document.activeElement))bar.classList.add('hide');else if(d<-6)bar.classList.remove('hide');}
+    lastY=y;}
+  addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(upd);}},{passive:true});
+  addEventListener('resize',()=>{measure();upd();});bar.addEventListener('focusin',()=>bar.classList.remove('hide'));
+  measure();upd();
+  const cur=bar.querySelector('nav a[aria-current="page"]');if(cur){const n=cur.parentElement;if(n.scrollWidth>n.clientWidth)n.scrollLeft=Math.max(0,cur.offsetLeft-n.offsetLeft-24);}
+}}
+
+/* "Jig" turns into Tibetan on hover */
+{const br=document.getElementById('brand');if(br){const bs=br.querySelector('span');let bb=false;
+const setB=v=>{if(v===bb)return;bb=v;br.classList.toggle('bo',v);const t=v?br.dataset.bo:br.dataset.en;
+  if(ok){try{A.animate(bs,{innerHTML:A.scrambleText({text:t,chars:v?tib:'a-zA-Z',cursor:false,revealRate:30,settleDuration:140,settleRate:40,override:false})});}catch(e){bs.textContent=t;}}else bs.textContent=t;};
+br.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')setB(true);});br.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')setB(false);});
+br.addEventListener('focus',()=>setB(true));br.addEventListener('blur',()=>setB(false));}}
+
+/* Page title: words rise in, ring glyph draws itself, Tibetan word types in */
+if(ok){try{
+  const {animate,stagger,splitText,createDrawable}=A;
+  const h=document.querySelector('.phead h1');
+  if(h){const sp=splitText(h,{words:{wrap:'clip'}});
+    animate(sp.words,{y:['110%','0%'],opacity:[0,1],duration:1300,ease:'out(4)',delay:stagger(130,{start:180})});
+    const after=document.querySelectorAll('.phead .lede, .phead .bo-word');
+    animate(after,{y:[18,0],opacity:[0,1],duration:1100,ease:'out(3)',delay:stagger(120,{start:380+sp.words.length*130})});}
+  document.querySelectorAll('.phead .glyph').forEach(g=>{const d=createDrawable(g.querySelectorAll('circle,rect'));A.set(d,{draw:'0 0'});animate(d,{draw:['0 0','0 1'],duration:1900,ease:'inOut(3)',delay:stagger(220,{reversed:true,start:120})});});
+}catch(err){console.warn(err);}}
+
+/* Motion: staggered reveals, card tilt, magnetic buttons */
+if(!still){
+  const groups=[...document.querySelectorAll('[data-rv]')].map(g=>g.querySelectorAll(':scope > *'));
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{rootMargin:'0px 0px -8% 0px'});
+  groups.forEach(g=>g.forEach((el,i)=>{el.classList.add('rv');el.style.setProperty('--d',(i%3*0.09+Math.floor(i/3)*0.06+0.15)+'s');io.observe(el);}));
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+    document.querySelectorAll('.tiltable:not(.at)').forEach(c=>{
+      c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+        c.classList.add('tilt');c.style.setProperty('--mx',(x*100)+'%');c.style.setProperty('--my',(y*100)+'%');
+        c.style.transform=`perspective(1000px) rotateX(${((.5-y)*7).toFixed(2)}deg) rotateY(${((x-.5)*9).toFixed(2)}deg) translateY(-6px)`;});
+      c.addEventListener('pointerleave',()=>{c.classList.remove('tilt');c.style.transform='';});});
+    document.querySelectorAll('.tiltable.at').forEach(at=>{at.addEventListener('pointermove',e=>{const r=at.getBoundingClientRect();at.classList.add('tilt');at.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');at.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%');});at.addEventListener('pointerleave',()=>at.classList.remove('tilt'));});
+    document.querySelectorAll('.magnet').forEach(b=>{
+      b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);b.style.transform=`translate(${dx*.28}px,${dy*.38}px)`;});
+      b.addEventListener('pointerleave',()=>{b.style.transform='';});});
+  }
+}
+
+/* Page transitions: a soft fade between pages where the browser has no view transitions */
+if(!still&&!('onpagereveal' in window)){
+  document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target)return;
+    const u=new URL(a.href,location.href);if(u.origin!==location.origin||!/\.html$|\/$/.test(u.pathname)||(u.pathname===location.pathname&&u.hash))return;
+    e.preventDefault();document.body.classList.add('leaving');setTimeout(()=>{location.href=a.href;},280);});
+  addEventListener('pageshow',e=>{if(e.persisted)document.body.classList.remove('leaving');});
+}
+})();
