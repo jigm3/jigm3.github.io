@@ -7,9 +7,9 @@
 <meta name="description" content="Email, LinkedIn and GitHub for Jigme Thupten.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500&family=Noto+Serif+Tibetan:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=802b4b45">
+<link rel="stylesheet" href="assets/site.css?v=b147df0b">
 <link rel="expect" href="#vt-ready" blocking="render">
-<script>(function(){var d=document.documentElement;try{var t=null;try{t=localStorage.getItem('jt-theme');}catch(e){}if(t==='dark')d.classList.add('jt-dark');else if(t==='espresso')d.classList.add('jt-esp');else if(t!=='indigo')d.classList.add('jt-bone');}catch(e){d.classList.add('jt-bone');}})();</script>
+<script>(function(){var d=document.documentElement;try{var v=JSON.parse(sessionStorage.getItem('jt-vt')||'null'),p=(location.pathname.match(/([\w-]+)\.html$/)||[0,'index'])[1];if(v&&v.to===p&&Date.now()-v.at<5000)d.classList.add('vt-'+v.type);}catch(e){}try{var t=null;try{t=localStorage.getItem('jt-theme');}catch(e){}if(t==='dark')d.classList.add('jt-dark');else if(t==='espresso')d.classList.add('jt-esp');else if(t!=='indigo')d.classList.add('jt-bone');}catch(e){d.classList.add('jt-bone');}})();</script>
 </head>
 <body class="pg-contact" data-page="contact">
 <canvas id="wash" aria-hidden="true"></canvas>
@@ -46,7 +46,7 @@
 <footer class="small">© Jigme Thupten · <a href="mailto:jtt2130@columbia.edu">jtt2130@columbia.edu</a></footer>
 <script src="https://cdn.jsdelivr.net/npm/animejs@4.5.0/dist/bundles/anime.umd.min.js"></script>
 <script src="assets/wash.js?v=a67f750b"></script>
-<script src="assets/site.js?v=6df413a1"></script>
+<script src="assets/site.js?v=9bb496c2"></script>
 
 <i id="vt-ready" hidden></i>
 </body>

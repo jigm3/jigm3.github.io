@@ -84,7 +84,8 @@ addEventListener('pagereveal',e=>{
   const h=v.title&&document.querySelector('.phead h1');if(h)h.style.viewTransitionName='ptitle';
   vt.finished.finally(()=>{root.style.removeProperty('--vt-dy');if(h)h.style.viewTransitionName='';});
 });
-if(!still&&!('onpagereveal' in window))document.documentElement.classList.add('novt');
+const XVT='CSSViewTransitionRule' in window;
+if(!still&&!XVT)document.documentElement.classList.add('novt');
 
 /* Page title: words rise in, ring glyph draws itself, Tibetan word types in */
 if(ok){try{
@@ -115,11 +116,14 @@ if(!still){
   }
 }
 
-/* Page transitions: a soft fade between pages where the browser has no view transitions */
-if(!still&&!('onpagereveal' in window)){
+/* Page transitions where the browser can't animate between pages (e.g. Firefox): content slides out, header and background stay */
+if(!still&&!XVT){
   document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target)return;
     const u=new URL(a.href,location.href);if(u.origin!==location.origin||!/\.html$|\/$/.test(u.pathname)||(u.pathname===location.pathname&&u.hash))return;
-    e.preventDefault();document.body.classList.add('leaving');setTimeout(()=>{location.href=a.href;},280);});
+    const to=pgOf(u.href),fi=PAGES.indexOf(here),ti=PAGES.indexOf(to);if(to===here)return;
+    const type=to==='index'?'down':here==='index'?'up':ti>fi?'fwd':'back';
+    try{sessionStorage.setItem('jt-vt',JSON.stringify({from:here,to,type,title:false,at:Date.now()}));}catch(err){}
+    e.preventDefault();document.documentElement.classList.add('vt-'+type);document.body.classList.add('leaving');setTimeout(()=>{location.href=a.href;},230);});
   addEventListener('pageshow',e=>{if(e.persisted)document.body.classList.remove('leaving');});
 }
 })();
