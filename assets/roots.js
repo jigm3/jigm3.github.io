@@ -19,7 +19,7 @@ if(track&&row){
   addEventListener('pointerup',()=>{if(drag){drag=null;track.classList.remove('dragging');}});
   track.addEventListener('scroll',()=>{if(half&&!drag){if(track.scrollLeft>=half)track.scrollLeft-=half;}},{passive:true});
   // gentle tilt as photos pass
-  const tilt=()=>{const r=track.getBoundingClientRect(),c=r.left+r.width/2;row.querySelectorAll('.gcol').forEach(el=>{const b=el.getBoundingClientRect(),d=(b.left+b.width/2-c)/r.width;el.style.setProperty('--r',(d*-6).toFixed(2)+'deg');});requestAnimationFrame(tilt);};
+  const tilt=()=>{const r=track.getBoundingClientRect(),c=r.left+r.width/2;row.querySelectorAll('.gcol').forEach(el=>{const b=el.getBoundingClientRect(),d=(b.left+b.width/2-c)/r.width;el.style.setProperty('--r',Math.max(-2.5,Math.min(2.5,d*-5)).toFixed(2)+'deg');});requestAnimationFrame(tilt);};
   if(!still)requestAnimationFrame(tilt);
   // lightbox
   const lb=document.getElementById('lightbox'),img=document.getElementById('lbimg'),cap=document.getElementById('lbcap');let cur=0,opener=null;
