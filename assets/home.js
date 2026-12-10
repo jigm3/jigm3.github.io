@@ -237,7 +237,7 @@ const gAt = (t, s) => { const a = t * GTURNS * TAU + s * Math.PI; return new THR
 const gMats = [], gStrand = [], gRungs = [], gHi = [];
 const gMat = (o) => { const m = new THREE.MeshPhysicalMaterial(Object.assign({ metalness: 0.1, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, transparent: true, opacity: 0, envMapIntensity: 1.3 }, o)); gMats.push([m, o.op || 1]); return m; };
 for (let s = 0; s < 2; s++) { const pts = []; for (let t = -0.01; t <= 1.01; t += 0.004) pts.push(gAt(t, s));
-  const m = gMat({ color: 0xffffff, op: 0.86 }); gStrand.push(m); glass.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 420, 0.075, 18, false), m)); }
+  const m = gMat({ color: 0xffffff, op: 0.72 }); gStrand.push(m); glass.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 420, 0.075, 18, false), m)); }
 const gRod = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), L = d.length(), o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 12, 1), m);
   o.position.copy(a).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o; };
 const gThin = gMat({ color: 0xffffff, roughness: 0.3, op: 0.4 });
@@ -311,16 +311,16 @@ const tick = t => { requestAnimationFrame(tick); if (!vis && knot.grab < 0) retu
     else { const x = (hT[i] - 0.5) * HL, th = hT[i] * TURNS * TAU + phase; let y, z;
       if (hS[i] < 2) { const a = th + hS[i] * Math.PI; y = HRAD * Math.cos(a); z = HRAD * Math.sin(a); }
       else { const u = hV[i]; y = HRAD * ((1 - u) * Math.cos(th) + u * Math.cos(th + Math.PI)); z = HRAD * ((1 - u) * Math.sin(th) + u * Math.sin(th + Math.PI)); }
-      X = x; Y = y * 0.92 + z * 0.12; Z = z; let dc = hC.subarray(j, j + 3); if (d && !hRole[i]) dc = mix(dc, [1, 1, 1], 0.25); C = mix(dc, bg, Math.max(0, -z / HRAD) * 0.5); }
+      X = x; Y = y; Z = z; let dc = hC.subarray(j, j + 3); if (d && !hRole[i]) dc = mix(dc, [1, 1, 1], 0.25); C = mix(dc, bg, Math.max(0, -z / HRAD) * 0.5); }
     const k = still ? 1 : settled && shape === 'knot' ? 0.85 : since < 120 ? 0.02 : spd[i];
     pos[j] += (X - pos[j]) * k; pos[j + 1] += (Y - pos[j + 1]) * k; pos[j + 2] = Z;
     const ck = still ? 1 : 0.14; col[j] += (C[0] - col[j]) * ck; col[j + 1] += (C[1] - col[j + 1]) * ck; col[j + 2] += (C[2] - col[j + 2]) * ck; }
   // the glass helix fades in over the settled sand, which melts away underneath it; it turns in step with the sand
-  const wantGlass = shape === 'dna' && !hold && (still || since > 900);
-  glassK += ((wantGlass ? 1 : 0) - glassK) * (still ? 1 : wantGlass ? 0.07 : 0.2);
+  const wantGlass = shape === 'dna' && !hold && (still || since > 1100);
+  glassK += ((wantGlass ? 1 : 0) - glassK) * (still ? 1 : wantGlass ? 0.025 : 0.2);
   glass.visible = glassK > 0.005; glass.rotation.x = phase;
   if (glass.visible) { for (const [m, op] of gMats) m.opacity = op * glassK; const pulse = 0.5 + 0.5 * Math.sin(t / 420); for (const m of gHi) m.emissiveIntensity = 0.4 + pulse * 0.45; }
-  mat.size *= Math.max(0, 1 - glassK * 1.25); sand.visible = glassK < 0.8;
+  mat.size *= 1 - glassK * 0.45; sand.visible = true;
   geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; ren.render(sc, cam); };
 requestAnimationFrame(tick);
 if (location.hash === '#dna') setTimeout(() => setShape('dna'), still ? 0 : 1400);
