@@ -6,11 +6,12 @@ const root=document.documentElement,PAGE=document.body.dataset.page||'home';
 const ORDER=['roots','projects','community','work','contact'];
 window.jtUtil={A,ok,still,tib};
 
-/* Theme picker */
-const themeBtns=[...document.querySelectorAll('.themes button')];
-const curTheme=()=>root.classList.contains('jt-esp')?'espresso':root.classList.contains('jt-dark')?'dark':root.classList.contains('jt-bone')?'light':'indigo';
-const paintTheme=()=>{const t=curTheme();themeBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)));};
-themeBtns.forEach(b=>b.addEventListener('click',()=>{root.classList.toggle('jt-bone',b.dataset.t==='light');root.classList.toggle('jt-dark',b.dataset.t==='dark');root.classList.toggle('jt-esp',b.dataset.t==='espresso');try{localStorage.setItem('jt-theme',b.dataset.t)}catch(e){}paintTheme();}));
+/* Theme: light (Bone) or dark (Espresso), one button flips between them */
+const tBtn=document.getElementById('themeToggle');
+const SW={light:'radial-gradient(circle,#7a2a22 0 30%,#f2ede3 33%)',espresso:'radial-gradient(circle,#ff8fb1 0 30%,#1a1311 33%)'};
+const isDark=()=>root.classList.contains('jt-esp');
+const paintTheme=()=>{if(!tBtn)return;const d=isDark();tBtn.querySelector('i').style.background=d?SW.light:SW.espresso;tBtn.setAttribute('aria-label',d?'Switch to the light theme':'Switch to the dark theme');tBtn.title=d?'Light theme':'Dark theme';};
+if(tBtn)tBtn.addEventListener('click',()=>{const d=!isDark();root.classList.toggle('jt-esp',d);root.classList.toggle('jt-bone',!d);root.classList.remove('jt-dark');try{localStorage.setItem('jt-theme',d?'espresso':'light')}catch(e){}paintTheme();});
 paintTheme();
 
 /* AGGAA flags: one flag per page, filled as you move outward through the mandala */

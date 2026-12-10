@@ -339,3 +339,11 @@ a.logo{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s}a.logo:h
 .sb:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
 .cap{text-align:center;font-size:12px;color:var(--mute);margin:6px 0 0;min-height:1.4em}
 .fig canvas{touch-action:none}
+
+.themes .tt{width:30px;height:30px}
+.themes .tt i{transition:transform .4s cubic-bezier(.2,.7,.2,1)}.themes .tt:hover i{transform:rotate(180deg) scale(1.08)}
+/* the knot is drawn on a layer over the whole window, so it can be pulled anywhere */
+.knotlayer{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:4}
+.fig{touch-action:none}
+html.knothover,html.knothover *{cursor:grab}
+html.knotgrab,html.knotgrab *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}

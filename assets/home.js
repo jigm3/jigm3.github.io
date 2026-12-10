@@ -34,7 +34,7 @@ const setName=v=>{if(v===bo)return;bo=v;nameEl.classList.toggle('bo',v);
   lns.forEach((el,i)=>{const t=v?el.dataset.bo:el.dataset.en;
     if(ok){try{A.animate(el,{innerHTML:A.scrambleText({text:t,chars:v?tib:'a-zA-Z',cursor:false,revealRate:v?30:36,settleDuration:160,settleRate:40,override:false}),delay:i*50});}catch(e){el.textContent=t;}}
     else el.textContent=t;});};
-nameEl.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')setName(true);});
+nameEl.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!document.documentElement.classList.contains('knotgrab'))setName(true);});
 nameEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')setName(false);});
 nameEl.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')setName(!bo);});
 nameEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setName(!bo);}});
@@ -57,17 +57,22 @@ const fig=document.getElementById('fig'),tip=document.getElementById('tip');
 if(window.THREE){
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches, R = Math.random, TAU = Math.PI * 2;
 const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true }), PR = Math.min(devicePixelRatio || 1, 2);
-ren.setPixelRatio(PR); fig.prepend(ren.domElement); ren.domElement.setAttribute('aria-hidden', 'true');
+ren.setPixelRatio(PR); const cv = ren.domElement; cv.className = 'knotlayer'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
 const sc = new THREE.Scene(), VH = 6.2, cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -20, 20); cam.position.z = 10;
-let W = 1, H = 1;
-const mat = new THREE.PointsMaterial({ size: 1.55 * PR, sizeAttenuation: false, vertexColors: true });
-let baseSize = 1.55 * PR, pack = 0; const PACK = 2.6;
-const size = () => { W = fig.clientWidth; H = fig.clientHeight; if (!W || !H) return; const asp = W / H; ren.setSize(W, H, false);
-  const vw = Math.max(VH * asp, 6.2), vh = vw / asp; cam.left = -vw / 2; cam.right = vw / 2; cam.top = vh / 2; cam.bottom = -vh / 2; cam.updateProjectionMatrix();
-  baseSize = 1.55 * Math.max(0.6, Math.min(1, W / 600)) * PR; };
-new ResizeObserver(size).observe(fig); size();
-const toWorld = (cx, cy) => { const b = ren.domElement.getBoundingClientRect(); return [cam.left + (cx - b.left) / b.width * (cam.right - cam.left), cam.top - (cy - b.top) / b.height * (cam.top - cam.bottom)]; };
-const toScreen = (x, y) => [(x - cam.left) / (cam.right - cam.left) * 100, (cam.top - y) / (cam.top - cam.bottom) * 100];
+let W = 1, H = 1, PPU = 100, FR = { left: 0, top: 0, width: 1, height: 1 }, frKey = '';
+// round grains: a disc cut out with alphaTest, so diagonal edges stay smooth
+const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 31.5, 0, Math.PI * 2); g.fill(); const t = new THREE.CanvasTexture(c); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; return t; })();
+const mat = new THREE.PointsMaterial({ size: 1.55 * PR, sizeAttenuation: false, vertexColors: true, map: dot, alphaTest: 0.5 });
+let baseSize = 1.55 * PR, pack = 0; const PACK = 3.8;
+// the canvas covers the window; the knot is laid out to sit inside the figure's box until you pull it out
+const place = () => { const r = fig.getBoundingClientRect(), key = [r.left, r.top, r.width, r.height, innerWidth, innerHeight].map(Math.round).join();
+  if (key === frKey) return false; frKey = key; FR = r; W = innerWidth; H = innerHeight; ren.setSize(W, H, false);
+  const vw = Math.max(VH * r.width / Math.max(1, r.height), 6.2); PPU = r.width / vw; const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  cam.left = -cx / PPU; cam.right = (W - cx) / PPU; cam.top = cy / PPU; cam.bottom = -(H - cy) / PPU; cam.updateProjectionMatrix();
+  baseSize = 1.55 * Math.max(0.6, Math.min(1, r.width / 600)) * PR; return true; };
+place(); addEventListener('resize', place);
+const toWorld = (cx, cy) => [cam.left + cx / PPU, cam.top - cy / PPU];
+const toFig = (x, y) => [(x - cam.left) * PPU - FR.left, (cam.top - y) * PPU - FR.top];
 const col3 = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
@@ -141,7 +146,7 @@ const knot = (() => {
   // turn 45° so the corner loops sit far left and far right
   let mx = 0; const rp = raw.map(p => { const x = (p[0] + p[1]) * Math.SQRT1_2, y = (p[1] - p[0]) * Math.SQRT1_2; mx = Math.max(mx, Math.abs(x)); return [x, y, p[2], p[3]]; });
   const sc = 3.05 / (mx + 0.3), r = makeRope(resample(rp, 900, true).map(p => [p[0] * sc, p[1] * sc, p[2] * sc, p[3]]), true);
-  r.w = KW * sc; r.home = 0.035; r.give = 1.05; r.iters = 6; r.reach = 1.5; r.bend = 0.3; r.soft = 1.4; r.carry = 0.38; r.damp = 0.9; return r;
+  r.w = KW * sc; r.home = 0.03; r.give = 1.05; r.iters = 6; r.reach = 9; r.bend = 0.3; r.soft = 1.6; r.carry = 0.62; r.damp = 0.9; return r;
 })();
 const kNx = new Float32Array(knot.n), kNy = new Float32Array(knot.n);
 
@@ -161,7 +166,7 @@ const beat = (() => {
 })();
 
 /* ---------- particles: each grain has a place in every shape ---------- */
-const N = still ? 30000 : innerWidth < 700 ? 34000 : 70000;
+const N = still ? 36000 : innerWidth < 700 ? 42000 : 90000;
 const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), spd = new Float32Array(N);
 const kU = new Float32Array(N), kB = new Float32Array(N), kC = new Float32Array(N * 3);
 const bU = new Float32Array(N), bOx = new Float32Array(N), bOy = new Float32Array(N), bMode = new Uint8Array(N), bC = new Float32Array(N * 3);
@@ -175,7 +180,7 @@ let maxRidge = -9; for (let k = 0; k < beat.n; k++) maxRidge = Math.max(maxRidge
 const base = -0.95;
 for (let i = 0; i < N; i++) { const j = i * 3; spd[i] = 0.05 + 0.06 * R();
   // knot ribbon
-  kU[i] = R() * knot.n; kB[i] = R() < 0.16 ? (R() < 0.5 ? -1 : 1) * (0.86 + R() * 0.12) : (R() * 2 - 1) * 0.8; { const edge = Math.abs(kB[i]) > 0.87; kC.set(edge ? (R() < 0.5 ? KE : KG) : mix(KR, KR2, R()), j); }
+  kU[i] = R() * knot.n; kB[i] = R() < 0.2 ? (R() < 0.5 ? -1 : 1) : (R() * 2 - 1); { const edge = Math.abs(kB[i]) > 0.87; kC.set(edge ? (R() < 0.5 ? KE : KG) : mix(KR, KR2, R()), j); }
   // heartbeat: 55% the line itself, 45% the mountains beneath it
   if (R() < 0.55) { bMode[i] = 0; bU[i] = R() * (beat.n - 1); bOx[i] = 0; bOy[i] = (R() - 0.5) * 0.06; bC.set(INK, j); }
   else { bMode[i] = 1; let u, h, tries = 0; do { u = R() * (beat.n - 1); h = homeAt(beat, u); tries++; } while ((h[0] < -1.25 || h[0] > 2.1 || h[1] < base + 0.12) && tries < 40);
@@ -199,7 +204,7 @@ const css = () => { const s = getComputedStyle(document.body), bg = new THREE.Co
   return { bg: [bg.r, bg.g, bg.b], ink: [ink.r, ink.g, ink.b], dark: bg.r * 0.3 + bg.g * 0.59 + bg.b * 0.11 < 0.45 }; };
 let TH = css();
 const kRole = new Uint8Array(N), kRnd = new Float32Array(N), bTone = new Float32Array(N), hRole = new Uint8Array(N);
-for (let i = 0; i < N; i++) { const j = i * 3; kRole[i] = Math.abs(kB[i]) > 0.84 ? 1 : 0; kRnd[i] = R();
+for (let i = 0; i < N; i++) { const j = i * 3; kRole[i] = Math.abs(kB[i]) === 1 ? 1 : 0; kRnd[i] = R();
   const c = hC.subarray(j, j + 3); hRole[i] = c[0] > 0.9 && c[1] > 0.6 && c[1] < 0.7 ? 1 : 0; }
 const paint = () => { TH = css(); const d = TH.dark;
   const f1 = col3(d ? '#c43a44' : '#741021'), f2 = col3(d ? '#d4545a' : '#8c1a2c'), g1 = col3(d ? '#e4bf6a' : '#c0963f'), g2 = col3(d ? '#f0d08a' : '#d4ad5a');
@@ -207,81 +212,74 @@ const paint = () => { TH = css(); const d = TH.dark;
 paint(); new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
 /* ---------- state + interaction ---------- */
-let shape = 'knot', prev = 'knot', switchT = performance.now(), pulseT = performance.now(), phase = 0, swept = false, hold = !!window.jtIntro;
-const rope = () => shape === 'knot' ? knot : null;
-const btns = document.querySelectorAll('.shapes [data-shape]'), cap = document.getElementById('cap'), dnaBox = document.getElementById('dna'), glabel = document.getElementById('glabel'), sweepBtn = document.getElementById('sweepTop');
-const HINT = { knot: 'Pull the knot. Its centre opens my roots in DNA.', dna: 'Click the helix to go back to the knot.' };
-const setShape = s => { if (s !== 'dna' && s === shape && !swept) return; if (shape !== 'dna') prev = shape; shape = s; swept = false; switchT = performance.now();
-  btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.shape === s))); if (cap) cap.textContent = HINT[s];
-  if (dnaBox) dnaBox.hidden = s !== 'dna'; if (glabel) glabel.style.opacity = s === 'dna' ? 1 : 0; if (sweepBtn) sweepBtn.querySelector('span').textContent = 'sweep';
-  tip.style.opacity = 0; setHover(-1); };
-btns.forEach(b => b.addEventListener('click', () => setShape(b.dataset.shape === shape && shape === 'dna' ? prev : b.dataset.shape)));
+let shape = 'knot', switchT = performance.now(), phase = 0, hold = !!window.jtIntro, hover = -1, lastHover = -2, quiet = 0;
+const btn = document.getElementById('dnaBtn'), cap = document.getElementById('cap'), dnaBox = document.getElementById('dna'), glabel = document.getElementById('glabel');
+const HINT = { knot: 'Pull the knot anywhere. Its centre opens my roots in DNA.', dna: 'Click the helix to go back to the knot.' };
+const hov = g => { if (g === hover) return; hover = g; setHover(g); quiet = 0; };
+const setShape = s => { if (s === shape) return; shape = s; switchT = performance.now(); quiet = 0;
+  if (btn) { btn.setAttribute('aria-pressed', String(s === 'dna')); btn.querySelector('span').textContent = s === 'dna' ? 'endless knot' : 'roots in dna'; }
+  if (cap) cap.textContent = HINT[s]; if (dnaBox) dnaBox.hidden = s !== 'dna'; if (glabel) glabel.style.opacity = s === 'dna' ? 1 : 0; tip.style.opacity = 0; hov(-1); };
+if (btn) btn.addEventListener('click', () => setShape(shape === 'dna' ? 'knot' : 'dna'));
 const pile = new Float32Array(N * 2); for (let i = 0; i < N; i++) { const a = R() * TAU, pr = Math.pow(R(), 0.7) * 0.55; pile[2 * i] = Math.cos(a) * pr; pile[2 * i + 1] = -2.5 + R() * 0.6 * (0.55 - pr); }
-const setSweep = v => { swept = v; switchT = performance.now(); if (v) { setHover(-1); tip.style.opacity = 0; if (dnaBox) dnaBox.hidden = true; if (glabel) glabel.style.opacity = 0; }
-  else if (shape === 'dna') { if (dnaBox) dnaBox.hidden = false; if (glabel) glabel.style.opacity = 1; }
-  if (sweepBtn) sweepBtn.querySelector('span').textContent = v ? 'rebuild' : 'sweep'; };
-if (sweepBtn) sweepBtn.addEventListener('click', () => setSweep(!swept));
-window.jtHelix = v => setShape(v ? 'dna' : prev);
-window.jtScatter = () => { hold = false; if (still) return; for (let i = 0; i < N; i++) { pos[i * 3] = pile[2 * i]; pos[i * 3 + 1] = pile[2 * i + 1]; } switchT = performance.now(); };
+window.jtHelix = v => setShape(v ? 'dna' : 'knot');
+window.jtScatter = () => { hold = false; quiet = 0; if (still) return; for (let i = 0; i < N; i++) { pos[i * 3] = pile[2 * i]; pos[i * 3 + 1] = pile[2 * i + 1]; } switchT = performance.now(); };
 if (hold) for (let i = 0; i < N; i++) { pos[i * 3] = pile[2 * i]; pos[i * 3 + 1] = pile[2 * i + 1]; }
-let down = false, moved = 0, sx = 0, sy = 0; const el = ren.domElement;
-el.addEventListener('pointerdown', e => { down = true; moved = 0; sx = e.clientX; sy = e.clientY; const r = rope(); if (!r || swept) return;
-  const [x, y] = toWorld(e.clientX, e.clientY), k = nearest(r, x, y, 0.42); if (k >= 0) { r.grab = k; r.gx = x; r.gy = y; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; tip.style.opacity = 0; } });
-el.addEventListener('pointermove', e => { const r = rope(), [x, y] = toWorld(e.clientX, e.clientY);
-  if (down) { moved += Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy); sx = e.clientX; sy = e.clientY; }
-  if (r && r.grab >= 0) { r.gx = x; r.gy = y; return; }
-  const b = fig.getBoundingClientRect(), at = t => { tip.textContent = t; tip.style.left = (e.clientX - b.left) + 'px'; tip.style.top = (e.clientY - b.top) + 'px'; tip.style.opacity = 1; };
-  if (swept) { el.style.cursor = ''; tip.style.opacity = 0; return; }
-  if (!r) { el.style.cursor = 'pointer'; at('Click to go back'); return; }
-  const k = nearest(r, x, y, 0.32), g = k >= 0 ? r.reg[k] : -1; el.style.cursor = k >= 0 ? 'grab' : ''; setHover(g);
-  if (g >= 0) at(shape === 'knot' && g === 0 ? 'Roots · click to see them in DNA' : R_[g].name + ' →'); else tip.style.opacity = 0; });
-const release = () => { down = false; const r = rope(); if (r && r.grab >= 0) { r.grab = -1; el.style.cursor = ''; } };
-el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release);
-el.addEventListener('pointerleave', () => { if (!down) { setHover(-1); tip.style.opacity = 0; } });
-el.addEventListener('click', e => { if (moved > 6 || swept) return; if (shape === 'dna') { setShape(prev); return; }
-  const r = rope(), [x, y] = toWorld(e.clientX, e.clientY), k = nearest(r, x, y, 0.32); if (k < 0) return; const g = r.reg[k];
-  if (shape === 'knot' && g === 0) setShape('dna'); else if (g >= 0) go(g); });
+// the layer ignores the mouse so the page stays clickable; the document decides when you're touching the knot
+let down = null, moved = 0, sx = 0, sy = 0; const root = document.documentElement;
+const nearKnot = (e, lim) => { if (shape !== 'knot' || hold) return -1; const [x, y] = toWorld(e.clientX, e.clientY); return nearest(knot, x, y, lim); };
+const tipAt = (e, t) => { tip.textContent = t; tip.style.left = (e.clientX - FR.left) + 'px'; tip.style.top = (e.clientY - FR.top) + 'px'; tip.style.opacity = 1; };
+addEventListener('pointerdown', e => { if (e.button) return; const k = nearKnot(e, 0.36);
+  if (k < 0) { if (shape === 'dna' && fig.contains(e.target)) down = { dna: true }; return; }
+  e.preventDefault(); down = { k }; moved = 0; sx = e.clientX; sy = e.clientY; const [x, y] = toWorld(e.clientX, e.clientY);
+  knot.grab = k; knot.gx = x; knot.gy = y; quiet = 0; root.classList.add('knotgrab'); tip.style.opacity = 0; hov(-1); }, { passive: false });
+addEventListener('pointermove', e => {
+  if (down && down.k != null) { moved += Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy); sx = e.clientX; sy = e.clientY; const [x, y] = toWorld(e.clientX, e.clientY); knot.gx = x; knot.gy = y; quiet = 0; return; }
+  if (e.pointerType !== 'mouse') return;
+  if (shape === 'dna') { const inFig = fig.contains(e.target); root.classList.toggle('knothover', inFig); if (inFig) tipAt(e, 'Click to go back to the knot'); else tip.style.opacity = 0; return; }
+  const k = nearKnot(e, 0.3), g = k >= 0 ? knot.reg[k] : -1; root.classList.toggle('knothover', k >= 0); hov(g);
+  if (g >= 0) tipAt(e, g === 0 ? 'Roots · click to see them in DNA' : R_[g].name + ' →'); else tip.style.opacity = 0; });
+const up = e => { if (!down) return; const d = down; down = null; root.classList.remove('knotgrab');
+  if (d.dna) { if (fig.contains(e.target)) setShape('knot'); return; }
+  knot.grab = -1; quiet = 0; if (moved > 6) return; const g = knot.reg[d.k]; if (g === 0) setShape('dna'); else if (g > 0) go(g); };
+addEventListener('pointerup', up); addEventListener('pointercancel', () => { down = null; knot.grab = -1; root.classList.remove('knotgrab'); });
 let vis = true; new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(fig);
-
 
 /* ---------- frame loop ---------- */
 const HL = 5.4, HRAD = 0.78, TURNS = 2.2;
-let lastHover = -2, quiet = 0;
-const tick = t => { requestAnimationFrame(tick); if (!vis) return;
+const tick = t => { requestAnimationFrame(tick); if (!vis && knot.grab < 0) return;
+  if (place()) quiet = 0;
   stepRope(knot);
   // when the packed knot is perfectly still, skip the work until something changes
-  const calm = shape === 'knot' && !swept && !hold && pack > 0.995 && knot.grab < 0 && knot.energy < 2e-4 && hover === lastHover;
-  quiet = calm ? quiet + 1 : 0; lastHover = hover; if (quiet > 30) return; if (!still) phase += 0.012;
-  const since = t - switchT, settled = since > 1800, px = -3.4 + (((t - pulseT) % 2600) / 2600) * 7.2, r = rope(), d = TH.dark, ink = TH.ink, bg = TH.bg;
-  const SL1_ = d ? col3('#9fb2c6') : SL1, SL2_ = d ? col3('#4a5668') : SL2;
+  const calm = shape === 'knot' && !hold && pack > 0.995 && knot.grab < 0 && knot.energy < 2e-4 && hover === lastHover;
+  quiet = calm ? quiet + 1 : 0; lastHover = hover; if (quiet > 30) return;
+  if (!still) phase += 0.012;
+  const since = t - switchT, settled = since > 1800, d = TH.dark, bg = TH.bg;
+  // packing: settled sand swells until the grains touch and the knot reads as one solid band; any change loosens it back into sand
+  const wantPack = shape === 'knot' && !hold && (still || since > 1400);
+  pack += ((wantPack ? 1 : 0) - pack) * (wantPack ? (still ? 1 : 0.05) : 0.25);
+  mat.size = baseSize * (1 + pack * (PACK - 1));
+  // keep every grain inside the lines: the face stops short of the border, the border grains sit on the edge, both allowing for the grain's own radius
+  const rad = mat.size / PR / 2 / PPU, w = knot.w, faceLim = Math.max(0, w * 0.83 - rad * pack), edgeOff = w - rad * (0.6 + 0.4 * pack);
   if (shape === 'knot') { const n = knot.n, P = knot.P; for (let k = 0; k < n; k++) { const a = (k - 2 + n) % n, b = (k + 2) % n;
       let tx = P[2 * b] - P[2 * a], ty = P[2 * b + 1] - P[2 * a + 1]; const l = Math.hypot(tx, ty) || 1; kNx[k] = -ty / l; kNy[k] = tx / l; } }
-  // packing: settled sand swells until the grains touch and the knot reads as one solid band; any change loosens it back into sand
-  const wantPack = shape === 'knot' && !swept && !hold && (still || since > 1400);
-  pack += ((wantPack ? 1 : 0) - pack) * (wantPack ? (still ? 1 : 0.045) : 0.25);
-  mat.size = baseSize * (1 + pack * (PACK - 1));
-  if (shape === 'dna' && glabel) { const [gx, gy] = toScreen(0, HRAD + 0.55); glabel.style.left = gx + '%'; glabel.style.top = gy + '%'; }
+  if (shape === 'dna' && glabel) { const [gx, gy] = toFig(0, HRAD + 0.55); glabel.style.left = gx + 'px'; glabel.style.top = gy + 'px'; }
   for (let i = 0; i < N; i++) { const j = i * 3; let X, Y, Z = 0, C;
-    if (swept || hold) { X = pile[2 * i]; Y = pile[2 * i + 1]; C = col.subarray(j, j + 3); }
+    if (hold) { X = pile[2 * i]; Y = pile[2 * i + 1]; C = col.subarray(j, j + 3); }
     else if (shape === 'knot') { const p = nodeAt(knot, kU[i]), k = p[3], k2 = (k + 1) % knot.n, f = kU[i] - Math.floor(kU[i]);
       let nx = kNx[k] + (kNx[k2] - kNx[k]) * f, ny = kNy[k] + (kNy[k2] - kNy[k]) * f; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
-      X = p[0] + nx * kB[i] * knot.w; Y = p[1] + ny * kB[i] * knot.w; Z = p[2] + (kRole[i] ? -0.002 : 0);
-      C = kC.subarray(j, j + 3); if (hover >= 0 && knot.reg[k] === hover) C = mix(C, d ? [1, 0.9, 0.7] : [0.86, 0.62, 0.32], 0.35); }
-    else if (shape === 'beat') { const p = nodeAt(beat, bU[i]), k = p[3];
-      if (bMode[i] === 0) { X = p[0] + bOx[i]; Y = p[1] + bOy[i]; Z = 0.1; const dd = (X - px) / 0.16, glow = Math.exp(-dd * dd) + (X < px ? 0.35 * Math.exp(-(px - X) * 2.5) : 0); C = mix(ink, RED, Math.min(1, glow)); }
-      else { X = p[0] + bOx[i]; Y = p[1] + bOy[i]; Z = -0.1; const c0 = bC.subarray(j, j + 3); C = c0[0] > 0.99 && c0[1] > 0.99 ? SNOW : mix(SL2_, SL1_, Math.max(0, Math.min(1, (0.79 - c0[0]) / (0.79 - 0.33)))); }
-      if (hover >= 0 && beat.reg[k] === hover) C = mix(C, bMode[i] ? [1, 1, 1] : RED, bMode[i] ? 0.3 : 0.6); }
+      const off = kRole[i] ? kB[i] * edgeOff : kB[i] * faceLim;
+      X = p[0] + nx * off; Y = p[1] + ny * off; Z = p[2] + (kRole[i] ? -0.002 : 0);
+      C = kC.subarray(j, j + 3); if (hover >= 0 && knot.reg[k] === hover) C = mix(C, d ? [1, 0.9, 0.7] : [0.86, 0.62, 0.32], 0.3); }
     else { const x = (hT[i] - 0.5) * HL, th = hT[i] * TURNS * TAU + phase; let y, z;
       if (hS[i] < 2) { const a = th + hS[i] * Math.PI; y = HRAD * Math.cos(a); z = HRAD * Math.sin(a); }
       else { const u = hV[i]; y = HRAD * ((1 - u) * Math.cos(th) + u * Math.cos(th + Math.PI)); z = HRAD * ((1 - u) * Math.sin(th) + u * Math.sin(th + Math.PI)); }
       X = x; Y = y * 0.92 + z * 0.12; Z = z; let dc = hC.subarray(j, j + 3); if (d && !hRole[i]) dc = mix(dc, [1, 1, 1], 0.25); C = mix(dc, bg, Math.max(0, -z / HRAD) * 0.5); }
-    const k = still ? 1 : swept ? spd[i] * 0.8 : settled && r ? 0.85 : since < 120 ? 0.02 : spd[i];
+    const k = still ? 1 : settled && shape === 'knot' ? 0.85 : since < 120 ? 0.02 : spd[i];
     pos[j] += (X - pos[j]) * k; pos[j + 1] += (Y - pos[j + 1]) * k; pos[j + 2] = Z;
     const ck = still ? 1 : 0.14; col[j] += (C[0] - col[j]) * ck; col[j + 1] += (C[1] - col[j + 1]) * ck; col[j + 2] += (C[2] - col[j + 2]) * ck; }
   geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; ren.render(sc, cam); };
 requestAnimationFrame(tick);
 if (location.hash === '#dna') setTimeout(() => setShape('dna'), still ? 0 : 1400);
-if (location.hash === '#sweep') setTimeout(() => setSweep(true), still ? 0 : 1600);
 }else{fig.innerHTML='<div class="ph" style="position:absolute;inset:0">The symbol couldn’t load. Use the links above to explore.</div>';}
 }
 
