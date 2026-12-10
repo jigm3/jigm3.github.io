@@ -10,7 +10,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="assets/site.css?v=5facf933">
+<link rel="stylesheet" href="assets/site.css?v=5e02f2ee">
 <link rel="expect" href="#vt-ready" blocking="render">
 <script>(function(){var d=document.documentElement;try{var v=JSON.parse(sessionStorage.getItem('jt-vt')||'null'),p=(location.pathname.match(/([\w-]+)\.html$/)||[0,'index'])[1];if(v&&v.to===p&&Date.now()-v.at<5000)d.classList.add('vt-'+v.type);}catch(e){}try{var t=null;try{t=localStorage.getItem('jt-theme');}catch(e){}if(t==='dark')d.classList.add('jt-dark');else if(t==='espresso')d.classList.add('jt-esp');else if(t!=='indigo')d.classList.add('jt-bone');}catch(e){d.classList.add('jt-bone');}try{var same=false;try{same=!!document.referrer&&new URL(document.referrer).origin===location.origin;}catch(e){}if(!same&&!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('intro');window.jtIntro=true;setTimeout(function(){if(!window.jtIntroRan)d.classList.remove('intro')},5000);}}catch(e){}})();</script>
 </head>
@@ -18,7 +18,7 @@
 <canvas id="wash" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
 <div class="flags" id="flags" role="button" tabindex="0" aria-label="Five prayer flags, one for each page, spelling A G G A A, the five DNA letters that mark the Denisovan version of EPAS1. Activate for details." aria-expanded="false"><span style="--c:#1d4e89"><b>A</b></span><span style="--c:#f6f1e7;--t:#1c1816"><b>G</b></span><span style="--c:#b03a2e"><b>G</b></span><span style="--c:#2f7d4b"><b>A</b></span><span style="--c:#e2b04a;--t:#1c1816"><b>A</b></span></div>
-<div class="flagtip" id="flagtip"><b>A · G · G · A · A</b><br>Five DNA letters that mark the Denisovan version of EPAS1, the gene variant that helps many Tibetans thrive at high altitude. The five prayer flag colors carry them here. <a href="index.html#dna" id="flagDna">See it in the mandala ↑</a></div>
+<div class="flagtip" id="flagtip"><b>A · G · G · A · A</b><br>Five DNA letters that mark the Denisovan version of EPAS1, the gene variant that helps many Tibetans thrive at high altitude. The five prayer flag colors carry them here. <a href="index.html#dna" id="flagDna">See it in my DNA ↑</a></div>
 <div id="intro" aria-hidden="true"><div class="ibox"><svg class="iring" viewBox="0 0 260 260"><circle cx="130" cy="130" r="122"/></svg><p class="itext" lang="bo"><span class="caret"></span></p></div><p class="iskip">Click or press any key to skip</p></div>
 <div class="band topwrap">
   <div class="topph" id="topph" aria-hidden="true"></div>
@@ -37,7 +37,8 @@
     </div>
     <div class="hfig">
       <div class="fig" id="fig"><div class="tip" id="tip"></div><div class="glabel" id="glabel">EPAS1</div></div>
-      <div class="hint"><button class="tbtn" id="dnaBtn" type="button" aria-pressed="false">See my roots in DNA</button><span aria-hidden="true">·</span><button class="tbtn" id="sweepTop" type="button">Sweep the mandala</button></div>
+      <div class="hint shapes" role="group" aria-label="Choose the symbol"><button class="sb" type="button" data-shape="knot" aria-pressed="true"><i>[</i>endless knot<i>]</i></button><button class="sb" type="button" data-shape="beat" aria-pressed="false"><i>[</i>heartbeat → himalaya<i>]</i></button><button class="sb" type="button" data-shape="dna" id="dnaBtn" aria-pressed="false"><i>[</i>roots in dna<i>]</i></button><button class="sb" type="button" id="sweepTop"><i>[</i><span>sweep</span><i>]</i></button></div>
+      <p class="cap" id="cap">Pull the knot. Its centre opens my roots in DNA.</p>
       <div class="dna" id="dna" hidden><b>EPAS1</b> helps the body respond to thin air. Many Tibetans carry a version of it that matches the DNA of the Denisovans, an extinct human relative, almost letter for letter. It lets them thrive high on the plateau without the dangerous rise in blood thickness that strikes most people there. <a href="https://www.nature.com/articles/nature13408">Huerta-Sánchez et al., Nature, 2014</a></div>
     </div>
   </div>
@@ -48,7 +49,7 @@
 <script src="assets/wash.js?v=a67f750b"></script>
 <script src="assets/site.js?v=901d9c36"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/home.js?v=eaa4b9cb"></script>
+<script src="assets/home.js?v=7765c3b8"></script>
 <i id="vt-ready" hidden></i>
 </body>
 </html>

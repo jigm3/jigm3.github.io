@@ -329,3 +329,12 @@ a.logo{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s}a.logo:h
 @media(max-width:600px){.gph{--ph:calc(var(--gh,300px)*.7)}.gcol:nth-child(n){--y:0px}.gtrack{padding:20px 0 24px;cursor:auto}.lightbox{grid-template-columns:40px minmax(0,1fr) 40px}.lbx{width:36px;height:36px;font-size:20px}}
 
 #lbcap .lbn{white-space:nowrap;opacity:.6;margin-left:.5em;font-variant-numeric:tabular-nums}
+
+/* Symbol controls under the knot: same bracket style as the page links */
+.hint.shapes{gap:4px 14px;margin-top:2px}
+.sb{all:unset;cursor:pointer;font-size:13px;color:var(--mute);padding:3px 0;white-space:nowrap;transition:color .25s}
+.sb i{font-style:normal;color:color-mix(in srgb,var(--ink) 28%,transparent);margin:0 5px;transition:color .25s}
+.sb:hover,.sb[aria-pressed=true]{color:var(--ink)}.sb:hover i,.sb[aria-pressed=true] i{color:var(--ink)}
+.sb:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+.cap{text-align:center;font-size:12px;color:var(--mute);margin:6px 0 0;min-height:1.4em}
+.fig canvas{touch-action:none}
