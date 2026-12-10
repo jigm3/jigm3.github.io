@@ -410,7 +410,7 @@ html:not(.jt-bone):not(.jt-dark):not(.jt-esp) body.pg-life{--bg:#1d1228;--w0:#0f
 .restme:hover,.restme:focus-visible{color:var(--ink)}
 @keyframes jtNudge{0%,60%,100%{transform:none}30%{transform:translateY(4px)}}
 /* --a and --b run 0 → 1 as each half rises into view (set from the scroll position) */
-.mesplit{--a:1;--b:1;--life:#b8694f;--life2:#d9a089;--lifeA:.26;--photo:.78;
+.mesplit{--a:1;--b:1;--life:#b8694f;--life2:#d9a089;--lifeA:.26;--photo:.94;
   position:relative;z-index:5;display:flex;gap:clamp(12px,1.6vw,22px);height:100svh;padding:clamp(14px,2vw,26px);box-sizing:border-box;margin-top:clamp(40px,8vh,90px)}
 html.jt-esp .mesplit{--life:#ff8fb1;--life2:#c2577a;--lifeA:.2;--photo:.68}
 .half{position:relative;flex:1 1 0;min-width:0;overflow:hidden;border-radius:22px;color:var(--ink);text-decoration:none;display:flex;align-items:flex-end;
