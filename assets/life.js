@@ -16,7 +16,7 @@ const play=b=>{if(cur===b){stop();return;}
   if(cur){cur.classList.remove('on');cur.setAttribute('aria-pressed','false');cur.closest('.rec').classList.remove('on');}
   cur=b;b.classList.add('on');b.setAttribute('aria-pressed','true');b.closest('.rec').classList.add('on');shelf.classList.add('playing');
   frame.src='https://open.spotify.com/embed/album/'+b.dataset.id+'?utm_source=generator&theme=0';player.hidden=false;
-  if(hint)hint.textContent='Now spinning · '+name(b);};
+  if(hint)hint.textContent=name(b);};
 sleeves.forEach(b=>b.addEventListener('click',()=>play(b)));
 close.addEventListener('click',stop);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)stop();});
