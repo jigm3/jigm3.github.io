@@ -68,7 +68,7 @@ addEventListener('pageswap',e=>{
   const main=document.getElementById('main');let title=false;
   const trav=e.activation&&e.activation.navigationType==='traverse';
   if(!trav&&clicked&&Date.now()-clicked.t<3000&&to!=='index'&&pgOf(clicked.a.href)===to&&clicked.a.closest('nav')&&!still){
-    const r=clicked.a.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight){named=clicked.a;named.style.viewTransitionName='ptitle';title=true;}}
+    const tgt=clicked.a.querySelector('.w')?(clicked.a.querySelector(clicked.a.matches(':hover,.on')&&matchMedia('(hover:hover)').matches?'.t':'.e')):clicked.a;const r=tgt.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight){named=tgt;named.style.viewTransitionName='ptitle';title=true;}}
   try{e.viewTransition.types.add(type);}catch(err){}
   try{sessionStorage.setItem('jt-vt',JSON.stringify({from:here,to,type,title,ot:main?main.getBoundingClientRect().top:0,at:Date.now()}));}catch(err){}
 });

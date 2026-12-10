@@ -127,3 +127,7 @@ if(location.hash==='#dna')setTimeout(()=>setHelix(true),still?0:1600);
 if(location.hash==='#sweep')setTimeout(()=>setSweep(true),still?0:1700);
 }else{fig.innerHTML='<div class="ph" style="position:absolute;inset:0;border-radius:50%">The mandala couldn’t load. Use the links above to explore.</div>';}
 }
+
+/* Bracket buttons: each word's box eases between its English and Tibetan widths, so the brackets breathe instead of jumping */
+(()=>{const fit=()=>document.querySelectorAll('.homenav .w').forEach(w=>{const e=w.querySelector('.e'),t=w.querySelector('.t');if(!e||!t)return;w.style.setProperty('--ew',e.getBoundingClientRect().width+'px');w.style.setProperty('--tw',Math.max(t.scrollWidth,t.getBoundingClientRect().width)+'px');});
+(document.fonts&&document.fonts.ready||Promise.resolve()).then(fit);addEventListener('resize',fit);if(document.fonts){document.fonts.load('18px "Noto Serif Tibetan"','རྩ་བ།').then(fit,()=>{});document.fonts.addEventListener('loadingdone',fit);}})();
