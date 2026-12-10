@@ -60,7 +60,7 @@ const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true }), PR = Math
 ren.setPixelRatio(PR); fig.prepend(ren.domElement); ren.domElement.setAttribute('aria-hidden', 'true');
 const sc = new THREE.Scene(), VH = 6.2, cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -20, 20); cam.position.z = 10;
 let W = 1, H = 1;
-const mat = new THREE.PointsMaterial({ size: 1.55 * PR, sizeAttenuation: false, vertexColors: true });
+const mat = new THREE.PointsMaterial({ size: 1.55 * PR, sizeAttenuation: false, vertexColors: true, transparent: true });
 const size = () => { W = fig.clientWidth; H = fig.clientHeight; if (!W || !H) return; const asp = W / H; ren.setSize(W, H, false);
   const vw = Math.max(VH * asp, 6.2), vh = vw / asp; cam.left = -vw / 2; cam.right = vw / 2; cam.top = vh / 2; cam.bottom = -vh / 2; cam.updateProjectionMatrix();
   mat.size = 1.55 * Math.max(0.6, Math.min(1, W / 600)) * PR; };
@@ -186,7 +186,7 @@ for (let i = 0; i < N; i++) { const j = i * 3; spd[i] = 0.05 + 0.06 * R();
   const a = R() * TAU, pr = Math.pow(R(), 0.7) * 0.5; pos[j] = Math.cos(a) * pr; pos[j + 1] = -2.4 + R() * 0.5 * (0.5 - pr); pos[j + 2] = 0; col.set(kC.subarray(j, j + 3), j);
 }
 const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-sc.add(new THREE.Points(geo, mat));
+const sandPts = new THREE.Points(geo, mat); sandPts.renderOrder = 3; sc.add(sandPts);
 
 
 /* colours follow the theme: read the page's ink and background */
@@ -201,13 +201,13 @@ for (let i = 0; i < N; i++) { const j = i * 3; kRole[i] = Math.abs(kB[i]) > 0.87
 const paint = () => { TH = css(); const d = TH.dark;
   const f1 = col3(d ? '#c43a44' : '#741021'), f2 = col3(d ? '#d4545a' : '#8c1a2c'), g1 = col3(d ? '#e4bf6a' : '#c0963f'), g2 = col3(d ? '#f0d08a' : '#d4ad5a');
   for (let i = 0; i < N; i++) { const j = i * 3; kC.set(kRole[i] === 0 ? mix(f1, f2, kRnd[i]) : kRole[i] === 1 ? g1 : g2, j); } };
-paint(); new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+paint(); new MutationObserver(() => { paint(); if (window.jtSolidColors) window.jtSolidColors(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
 /* ---------- state + interaction ---------- */
 let shape = 'knot', prev = 'knot', switchT = performance.now(), pulseT = performance.now(), phase = 0, swept = false, hold = !!window.jtIntro;
-const rope = () => shape === 'knot' ? knot : shape === 'beat' ? beat : null;
+const rope = () => shape === 'knot' ? knot : null;
 const btns = document.querySelectorAll('.shapes [data-shape]'), cap = document.getElementById('cap'), dnaBox = document.getElementById('dna'), glabel = document.getElementById('glabel'), sweepBtn = document.getElementById('sweepTop');
-const HINT = { knot: 'Pull the knot. Its centre opens my roots in DNA.', beat: 'Pluck the line. Each summit is a page.', dna: 'Click the helix to go back.' };
+const HINT = { knot: 'Pull the knot. Its centre opens my roots in DNA.', dna: 'Click the helix to go back to the knot.' };
 const setShape = s => { if (s !== 'dna' && s === shape && !swept) return; if (shape !== 'dna') prev = shape; shape = s; swept = false; switchT = performance.now();
   btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.shape === s))); if (cap) cap.textContent = HINT[s];
   if (dnaBox) dnaBox.hidden = s !== 'dna'; if (glabel) glabel.style.opacity = s === 'dna' ? 1 : 0; if (sweepBtn) sweepBtn.querySelector('span').textContent = 'sweep';
@@ -240,14 +240,37 @@ el.addEventListener('click', e => { if (moved > 6 || swept) return; if (shape ==
   if (shape === 'knot' && g === 0) setShape('dna'); else if (g >= 0) go(g); });
 let vis = true; new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(fig);
 
+
+/* the solid knot: a ribbon mesh (gold border under a maroon face) that follows the cord; it appears once the sand has settled */
+const NS = knot.n, faceG = new THREE.BufferGeometry(), edgeG = new THREE.BufferGeometry();
+const fPos = new Float32Array((NS + 1) * 2 * 3), ePos = new Float32Array((NS + 1) * 2 * 3), fCol = new Float32Array((NS + 1) * 2 * 3), idx = [];
+for (let k = 0; k < NS; k++) { const a = 2 * k, b = a + 1, c = a + 2, d = a + 3; idx.push(a, b, c, b, d, c); }
+faceG.setIndex(idx); edgeG.setIndex(idx);
+faceG.setAttribute('position', new THREE.BufferAttribute(fPos, 3)); faceG.setAttribute('color', new THREE.BufferAttribute(fCol, 3)); edgeG.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
+const faceM = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, side: THREE.DoubleSide });
+const edgeM = new THREE.MeshBasicMaterial({ color: 0xc0963f, transparent: true, opacity: 0, side: THREE.DoubleSide });
+const faceMesh = new THREE.Mesh(faceG, faceM), edgeMesh = new THREE.Mesh(edgeG, edgeM); faceMesh.renderOrder = 2; edgeMesh.renderOrder = 1;
+sc.add(edgeMesh); sc.add(faceMesh);
+window.jtSolidColors = () => solidColors(); let solidA = 0, faceRGB = col3('#741021'), hiRGB = [0.86, 0.62, 0.32];
+const solidColors = () => { const d = TH.dark; faceRGB = col3(d ? '#b8333f' : '#741021'); edgeM.color.set(d ? '#e4bf6a' : '#c0963f'); hiRGB = d ? [1, 0.9, 0.7] : [0.86, 0.62, 0.32]; };
+solidColors();
+const buildSolid = () => { const P = knot.P, Z = knot.Z, w = knot.w, wf = w * 0.84;
+  for (let q = 0; q <= NS; q++) { const k = q % NS, x = P[2 * k], y = P[2 * k + 1], z = Z[k], nx = kNx[k], ny = kNy[k], o = q * 6;
+    ePos[o] = x + nx * w; ePos[o + 1] = y + ny * w; ePos[o + 2] = z - 0.003; ePos[o + 3] = x - nx * w; ePos[o + 4] = y - ny * w; ePos[o + 5] = z - 0.003;
+    fPos[o] = x + nx * wf; fPos[o + 1] = y + ny * wf; fPos[o + 2] = z; fPos[o + 3] = x - nx * wf; fPos[o + 4] = y - ny * wf; fPos[o + 5] = z;
+    const c = hover >= 0 && knot.reg[k] === hover ? mix(faceRGB, hiRGB, 0.3) : faceRGB; fCol.set(c, o); fCol.set(c, o + 3); }
+  faceG.attributes.position.needsUpdate = true; edgeG.attributes.position.needsUpdate = true; faceG.attributes.color.needsUpdate = true; };
 /* ---------- frame loop ---------- */
 const HL = 5.4, HRAD = 0.78, TURNS = 2.2;
 const tick = t => { requestAnimationFrame(tick); if (!vis) return;
-  stepRope(knot); stepRope(beat); if (!still) phase += 0.012;
+  stepRope(knot); if (!still) phase += 0.012;
   const since = t - switchT, settled = since > 1800, px = -3.4 + (((t - pulseT) % 2600) / 2600) * 7.2, r = rope(), d = TH.dark, ink = TH.ink, bg = TH.bg;
   const SL1_ = d ? col3('#9fb2c6') : SL1, SL2_ = d ? col3('#4a5668') : SL2;
   if (shape === 'knot') { const n = knot.n, P = knot.P; for (let k = 0; k < n; k++) { const a = (k - 2 + n) % n, b = (k + 2) % n;
       let tx = P[2 * b] - P[2 * a], ty = P[2 * b + 1] - P[2 * a + 1]; const l = Math.hypot(tx, ty) || 1; kNx[k] = -ty / l; kNy[k] = tx / l; } }
+  const wantSolid = shape === 'knot' && !swept && !hold && (still || since > 1700);
+  solidA = wantSolid ? Math.min(1, solidA + (still ? 1 : 0.06)) : 0; // breaks into sand at once, settles back into solid gently
+  if (solidA > 0) buildSolid(); faceM.opacity = edgeM.opacity = solidA; faceMesh.visible = edgeMesh.visible = solidA > 0; mat.opacity = 1 - solidA * solidA; mat.depthWrite = solidA === 0; sandPts.visible = solidA < 1;
   if (shape === 'dna' && glabel) { const [gx, gy] = toScreen(0, HRAD + 0.55); glabel.style.left = gx + '%'; glabel.style.top = gy + '%'; }
   for (let i = 0; i < N; i++) { const j = i * 3; let X, Y, Z = 0, C;
     if (swept || hold) { X = pile[2 * i]; Y = pile[2 * i + 1]; C = col.subarray(j, j + 3); }
