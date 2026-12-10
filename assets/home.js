@@ -60,10 +60,11 @@ const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true }), PR = Math
 ren.setPixelRatio(PR); fig.prepend(ren.domElement); ren.domElement.setAttribute('aria-hidden', 'true');
 const sc = new THREE.Scene(), VH = 6.2, cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -20, 20); cam.position.z = 10;
 let W = 1, H = 1;
-const mat = new THREE.PointsMaterial({ size: 1.55 * PR, sizeAttenuation: false, vertexColors: true, transparent: true });
+const mat = new THREE.PointsMaterial({ size: 1.55 * PR, sizeAttenuation: false, vertexColors: true });
+let baseSize = 1.55 * PR, pack = 0; const PACK = 2.6;
 const size = () => { W = fig.clientWidth; H = fig.clientHeight; if (!W || !H) return; const asp = W / H; ren.setSize(W, H, false);
   const vw = Math.max(VH * asp, 6.2), vh = vw / asp; cam.left = -vw / 2; cam.right = vw / 2; cam.top = vh / 2; cam.bottom = -vh / 2; cam.updateProjectionMatrix();
-  mat.size = 1.55 * Math.max(0.6, Math.min(1, W / 600)) * PR; };
+  baseSize = 1.55 * Math.max(0.6, Math.min(1, W / 600)) * PR; };
 new ResizeObserver(size).observe(fig); size();
 const toWorld = (cx, cy) => { const b = ren.domElement.getBoundingClientRect(); return [cam.left + (cx - b.left) / b.width * (cam.right - cam.left), cam.top - (cy - b.top) / b.height * (cam.top - cam.bottom)]; };
 const toScreen = (x, y) => [(x - cam.left) / (cam.right - cam.left) * 100, (cam.top - y) / (cam.top - cam.bottom) * 100];
@@ -82,22 +83,24 @@ const resample = (pts, count, closed) => {
 };
 const makeRope = (pts, closed) => { const n = pts.length, r = { n, closed, P: new Float32Array(n * 2), V: new Float32Array(n * 2), Hm: new Float32Array(n * 2), Z: new Float32Array(n), reg: new Int8Array(n), grab: -1, gx: 0, gy: 0, rest: 0 };
   pts.forEach((p, k) => { r.P[2 * k] = r.Hm[2 * k] = p[0]; r.P[2 * k + 1] = r.Hm[2 * k + 1] = p[1]; r.Z[k] = p[2] || 0; r.reg[k] = p[3]; });
-  let t = 0; const lim = closed ? n : n - 1; for (let k = 0; k < lim; k++) { const b = (k + 1) % n; t += Math.hypot(r.Hm[2 * b] - r.Hm[2 * k], r.Hm[2 * b + 1] - r.Hm[2 * k + 1]); } r.rest = t / lim; r.home = 0.02; r.give = 1.12; r.iters = 4; r.span = 10; r.reach = 1.2; r.bend = 0.25; r.dx = r.dy = 0; return r; };
-const stepRope = r => { const { n, P, V, Hm } = r, cl = r.closed, pin = k => k === r.grab || (!cl && (k === 0 || k === n - 1));
-  if (r.grab >= 0) { const hx = Hm[2 * r.grab], hy = Hm[2 * r.grab + 1], ex = r.gx - hx, ey = r.gy - hy, el = Math.hypot(ex, ey) || 1e-6, lim = r.reach * Math.tanh(el / r.reach);
-    r.dx = ex / el * lim; r.dy = ey / el * lim; }
-  // 1. each bit of cord springs back toward its resting place
-  for (let k = 0; k < n; k++) { const x = 2 * k; if (pin(k) && k !== r.grab) { P[x] = Hm[x]; P[x + 1] = Hm[x + 1]; V[x] = V[x + 1] = 0; continue; }
-    V[x] = (V[x] + (Hm[x] - P[x]) * r.home) * 0.88; V[x + 1] = (V[x + 1] + (Hm[x + 1] - P[x + 1]) * r.home) * 0.88; P[x] += V[x]; P[x + 1] += V[x + 1]; }
-  // 2. a grab takes hold of a stretch of cord, firmly at the hand and loosely further away
-  if (r.grab >= 0) for (let k = 0; k < n; k++) { let dk = Math.abs(k - r.grab); if (cl) dk = Math.min(dk, n - dk); if (dk > r.span * 3) continue;
-    const w = Math.exp(-(dk * dk) / (2 * r.span * r.span)), x = 2 * k, tx = Hm[x] + r.dx * w, ty = Hm[x + 1] + r.dy * w, f = k === r.grab ? 0.6 : 0.35 * w;
-    P[x] += (tx - P[x]) * f; P[x + 1] += (ty - P[x + 1]) * f; V[x] *= 1 - w; V[x + 1] *= 1 - w; }
-  // 3. bending: smooth out kinks relative to the resting curve (a gentle, stable averaging step)
+  let t = 0; const lim = closed ? n : n - 1; for (let k = 0; k < lim; k++) { const b = (k + 1) % n; t += Math.hypot(r.Hm[2 * b] - r.Hm[2 * k], r.Hm[2 * b + 1] - r.Hm[2 * k + 1]); } r.rest = t / lim; r.home = 0.02; r.give = 1.12; r.iters = 4; r.reach = 1.2; r.bend = 0.25; r.soft = 1.2; r.carry = 0.3; r.damp = 0.88; r.dx = r.dy = 0; r.gk = -1; return r; };
+const stepRope = r => { const { n, P, V, Hm } = r, cl = r.closed, pin = k => !cl && (k === 0 || k === n - 1);
+  if (r.grab >= 0) {
+    if (r.gk !== r.grab) { r.gk = r.grab; r.gw = r.gw || new Float32Array(n); const gx = Hm[2 * r.grab], gy = Hm[2 * r.grab + 1], s2 = 2 * r.soft * r.soft;
+      for (let k = 0; k < n; k++) { const dx = Hm[2 * k] - gx, dy = Hm[2 * k + 1] - gy; r.gw[k] = r.carry + (1 - r.carry) * Math.exp(-(dx * dx + dy * dy) / s2); } }
+    const hx = Hm[2 * r.grab], hy = Hm[2 * r.grab + 1], ex = r.gx - hx, ey = r.gy - hy, el = Math.hypot(ex, ey) || 1e-6, lim = r.reach * Math.tanh(el / r.reach);
+    r.dx = ex / el * lim; r.dy = ey / el * lim; } else { r.gk = -1; r.dx *= 0.0; r.dy *= 0.0; }
+  // every bit of cord springs toward where it should be: home, or home shifted by the pull (more near the hand)
+  for (let k = 0; k < n; k++) { const x = 2 * k; if (pin(k)) { P[x] = Hm[x]; P[x + 1] = Hm[x + 1]; V[x] = V[x + 1] = 0; continue; }
+    const w = r.grab >= 0 ? r.gw[k] : 0, tx = Hm[x] + r.dx * w, ty = Hm[x + 1] + r.dy * w, kk = r.grab >= 0 ? r.home + 0.05 * w : r.home;
+    V[x] = (V[x] + (tx - P[x]) * kk) * r.damp; V[x + 1] = (V[x + 1] + (ty - P[x + 1]) * kk) * r.damp; P[x] += V[x]; P[x + 1] += V[x + 1]; }
+  if (r.grab >= 0) { const x = 2 * r.grab, tx = Hm[x] + r.dx, ty = Hm[x + 1] + r.dy; P[x] += (tx - P[x]) * 0.35; P[x + 1] += (ty - P[x + 1]) * 0.35; }
+  let e = 0; for (let k = 0; k < 2 * n; k++) e += Math.abs(V[k]); r.energy = e;
+  // bending: smooth kinks relative to the resting curve
   const S = r.tmp || (r.tmp = new Float32Array(n * 2)); S.set(P);
   for (let k = 0; k < n; k++) { if (pin(k)) continue; const a = cl ? (k - 1 + n) % n : k - 1, b = cl ? (k + 1) % n : k + 1; if (a < 0 || b >= n) continue; const x = 2 * k;
     P[x] += ((S[2 * a] + S[2 * b]) / 2 - S[x] - ((Hm[2 * a] + Hm[2 * b]) / 2 - Hm[x])) * r.bend; P[x + 1] += ((S[2 * a + 1] + S[2 * b + 1]) / 2 - S[x + 1] - ((Hm[2 * a + 1] + Hm[2 * b + 1]) / 2 - Hm[x + 1])) * r.bend; }
-  // 4. the cord barely stretches, so a pull draws on the loops next to it
+  // the cord barely stretches
   const lim = cl ? n : n - 1, maxd = r.rest * r.give;
   for (let it = 0; it < r.iters; it++) for (let q = 0; q < lim; q++) { const k = it % 2 ? lim - 1 - q : q, a = k, b = (k + 1) % n, ax = 2 * a, bx = 2 * b;
     const dx = P[bx] - P[ax], dy = P[bx + 1] - P[ax + 1], d = Math.hypot(dx, dy); if (d <= maxd || !d) continue;
@@ -138,7 +141,7 @@ const knot = (() => {
   // turn 45° so the corner loops sit far left and far right
   let mx = 0; const rp = raw.map(p => { const x = (p[0] + p[1]) * Math.SQRT1_2, y = (p[1] - p[0]) * Math.SQRT1_2; mx = Math.max(mx, Math.abs(x)); return [x, y, p[2], p[3]]; });
   const sc = 3.05 / (mx + 0.3), r = makeRope(resample(rp, 900, true).map(p => [p[0] * sc, p[1] * sc, p[2] * sc, p[3]]), true);
-  r.w = KW * sc; r.home = 0.03; r.give = 1.06; r.iters = 6; r.span = 22; r.reach = 1.0; r.bend = 0.3; return r;
+  r.w = KW * sc; r.home = 0.035; r.give = 1.05; r.iters = 6; r.reach = 1.5; r.bend = 0.3; r.soft = 1.4; r.carry = 0.38; r.damp = 0.9; return r;
 })();
 const kNx = new Float32Array(knot.n), kNy = new Float32Array(knot.n);
 
@@ -158,7 +161,7 @@ const beat = (() => {
 })();
 
 /* ---------- particles: each grain has a place in every shape ---------- */
-const N = still ? 16000 : innerWidth < 700 ? 24000 : 42000;
+const N = still ? 30000 : innerWidth < 700 ? 34000 : 70000;
 const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), spd = new Float32Array(N);
 const kU = new Float32Array(N), kB = new Float32Array(N), kC = new Float32Array(N * 3);
 const bU = new Float32Array(N), bOx = new Float32Array(N), bOy = new Float32Array(N), bMode = new Uint8Array(N), bC = new Float32Array(N * 3);
@@ -172,7 +175,7 @@ let maxRidge = -9; for (let k = 0; k < beat.n; k++) maxRidge = Math.max(maxRidge
 const base = -0.95;
 for (let i = 0; i < N; i++) { const j = i * 3; spd[i] = 0.05 + 0.06 * R();
   // knot ribbon
-  kU[i] = R() * knot.n; kB[i] = R() < 0.2 ? (R() < 0.5 ? -1 : 1) * (0.88 + R() * 0.12) : (R() * 2 - 1) * 0.86; { const edge = Math.abs(kB[i]) > 0.87; kC.set(edge ? (R() < 0.5 ? KE : KG) : mix(KR, KR2, R()), j); }
+  kU[i] = R() * knot.n; kB[i] = R() < 0.16 ? (R() < 0.5 ? -1 : 1) * (0.86 + R() * 0.12) : (R() * 2 - 1) * 0.8; { const edge = Math.abs(kB[i]) > 0.87; kC.set(edge ? (R() < 0.5 ? KE : KG) : mix(KR, KR2, R()), j); }
   // heartbeat: 55% the line itself, 45% the mountains beneath it
   if (R() < 0.55) { bMode[i] = 0; bU[i] = R() * (beat.n - 1); bOx[i] = 0; bOy[i] = (R() - 0.5) * 0.06; bC.set(INK, j); }
   else { bMode[i] = 1; let u, h, tries = 0; do { u = R() * (beat.n - 1); h = homeAt(beat, u); tries++; } while ((h[0] < -1.25 || h[0] > 2.1 || h[1] < base + 0.12) && tries < 40);
@@ -186,7 +189,7 @@ for (let i = 0; i < N; i++) { const j = i * 3; spd[i] = 0.05 + 0.06 * R();
   const a = R() * TAU, pr = Math.pow(R(), 0.7) * 0.5; pos[j] = Math.cos(a) * pr; pos[j + 1] = -2.4 + R() * 0.5 * (0.5 - pr); pos[j + 2] = 0; col.set(kC.subarray(j, j + 3), j);
 }
 const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-const sandPts = new THREE.Points(geo, mat); sandPts.renderOrder = 3; sc.add(sandPts);
+sc.add(new THREE.Points(geo, mat));
 
 
 /* colours follow the theme: read the page's ink and background */
@@ -196,12 +199,12 @@ const css = () => { const s = getComputedStyle(document.body), bg = new THREE.Co
   return { bg: [bg.r, bg.g, bg.b], ink: [ink.r, ink.g, ink.b], dark: bg.r * 0.3 + bg.g * 0.59 + bg.b * 0.11 < 0.45 }; };
 let TH = css();
 const kRole = new Uint8Array(N), kRnd = new Float32Array(N), bTone = new Float32Array(N), hRole = new Uint8Array(N);
-for (let i = 0; i < N; i++) { const j = i * 3; kRole[i] = Math.abs(kB[i]) > 0.87 ? (R() < 0.5 ? 1 : 2) : 0; kRnd[i] = R();
+for (let i = 0; i < N; i++) { const j = i * 3; kRole[i] = Math.abs(kB[i]) > 0.84 ? 1 : 0; kRnd[i] = R();
   const c = hC.subarray(j, j + 3); hRole[i] = c[0] > 0.9 && c[1] > 0.6 && c[1] < 0.7 ? 1 : 0; }
 const paint = () => { TH = css(); const d = TH.dark;
   const f1 = col3(d ? '#c43a44' : '#741021'), f2 = col3(d ? '#d4545a' : '#8c1a2c'), g1 = col3(d ? '#e4bf6a' : '#c0963f'), g2 = col3(d ? '#f0d08a' : '#d4ad5a');
-  for (let i = 0; i < N; i++) { const j = i * 3; kC.set(kRole[i] === 0 ? mix(f1, f2, kRnd[i]) : kRole[i] === 1 ? g1 : g2, j); } };
-paint(); new MutationObserver(() => { paint(); if (window.jtSolidColors) window.jtSolidColors(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  for (let i = 0; i < N; i++) { const j = i * 3; kC.set(kRole[i] === 0 ? mix(f1, f2, kRnd[i] * 0.35) : mix(g1, g2, kRnd[i] * 0.5), j); } };
+paint(); new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
 /* ---------- state + interaction ---------- */
 let shape = 'knot', prev = 'knot', switchT = performance.now(), pulseT = performance.now(), phase = 0, swept = false, hold = !!window.jtIntro;
@@ -241,42 +244,28 @@ el.addEventListener('click', e => { if (moved > 6 || swept) return; if (shape ==
 let vis = true; new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(fig);
 
 
-/* the solid knot: a ribbon mesh (gold border under a maroon face) that follows the cord; it appears once the sand has settled */
-const NS = knot.n, faceG = new THREE.BufferGeometry(), edgeG = new THREE.BufferGeometry();
-const fPos = new Float32Array((NS + 1) * 2 * 3), ePos = new Float32Array((NS + 1) * 2 * 3), fCol = new Float32Array((NS + 1) * 2 * 3), idx = [];
-for (let k = 0; k < NS; k++) { const a = 2 * k, b = a + 1, c = a + 2, d = a + 3; idx.push(a, b, c, b, d, c); }
-faceG.setIndex(idx); edgeG.setIndex(idx);
-faceG.setAttribute('position', new THREE.BufferAttribute(fPos, 3)); faceG.setAttribute('color', new THREE.BufferAttribute(fCol, 3)); edgeG.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
-const faceM = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, side: THREE.DoubleSide });
-const edgeM = new THREE.MeshBasicMaterial({ color: 0xc0963f, transparent: true, opacity: 0, side: THREE.DoubleSide });
-const faceMesh = new THREE.Mesh(faceG, faceM), edgeMesh = new THREE.Mesh(edgeG, edgeM); faceMesh.renderOrder = 2; edgeMesh.renderOrder = 1;
-sc.add(edgeMesh); sc.add(faceMesh);
-window.jtSolidColors = () => solidColors(); let solidA = 0, faceRGB = col3('#741021'), hiRGB = [0.86, 0.62, 0.32];
-const solidColors = () => { const d = TH.dark; faceRGB = col3(d ? '#b8333f' : '#741021'); edgeM.color.set(d ? '#e4bf6a' : '#c0963f'); hiRGB = d ? [1, 0.9, 0.7] : [0.86, 0.62, 0.32]; };
-solidColors();
-const buildSolid = () => { const P = knot.P, Z = knot.Z, w = knot.w, wf = w * 0.84;
-  for (let q = 0; q <= NS; q++) { const k = q % NS, x = P[2 * k], y = P[2 * k + 1], z = Z[k], nx = kNx[k], ny = kNy[k], o = q * 6;
-    ePos[o] = x + nx * w; ePos[o + 1] = y + ny * w; ePos[o + 2] = z - 0.003; ePos[o + 3] = x - nx * w; ePos[o + 4] = y - ny * w; ePos[o + 5] = z - 0.003;
-    fPos[o] = x + nx * wf; fPos[o + 1] = y + ny * wf; fPos[o + 2] = z; fPos[o + 3] = x - nx * wf; fPos[o + 4] = y - ny * wf; fPos[o + 5] = z;
-    const c = hover >= 0 && knot.reg[k] === hover ? mix(faceRGB, hiRGB, 0.3) : faceRGB; fCol.set(c, o); fCol.set(c, o + 3); }
-  faceG.attributes.position.needsUpdate = true; edgeG.attributes.position.needsUpdate = true; faceG.attributes.color.needsUpdate = true; };
 /* ---------- frame loop ---------- */
 const HL = 5.4, HRAD = 0.78, TURNS = 2.2;
+let lastHover = -2, quiet = 0;
 const tick = t => { requestAnimationFrame(tick); if (!vis) return;
-  stepRope(knot); if (!still) phase += 0.012;
+  stepRope(knot);
+  // when the packed knot is perfectly still, skip the work until something changes
+  const calm = shape === 'knot' && !swept && !hold && pack > 0.995 && knot.grab < 0 && knot.energy < 2e-4 && hover === lastHover;
+  quiet = calm ? quiet + 1 : 0; lastHover = hover; if (quiet > 30) return; if (!still) phase += 0.012;
   const since = t - switchT, settled = since > 1800, px = -3.4 + (((t - pulseT) % 2600) / 2600) * 7.2, r = rope(), d = TH.dark, ink = TH.ink, bg = TH.bg;
   const SL1_ = d ? col3('#9fb2c6') : SL1, SL2_ = d ? col3('#4a5668') : SL2;
   if (shape === 'knot') { const n = knot.n, P = knot.P; for (let k = 0; k < n; k++) { const a = (k - 2 + n) % n, b = (k + 2) % n;
       let tx = P[2 * b] - P[2 * a], ty = P[2 * b + 1] - P[2 * a + 1]; const l = Math.hypot(tx, ty) || 1; kNx[k] = -ty / l; kNy[k] = tx / l; } }
-  const wantSolid = shape === 'knot' && !swept && !hold && (still || since > 1700);
-  solidA = wantSolid ? Math.min(1, solidA + (still ? 1 : 0.06)) : 0; // breaks into sand at once, settles back into solid gently
-  if (solidA > 0) buildSolid(); faceM.opacity = edgeM.opacity = solidA; faceMesh.visible = edgeMesh.visible = solidA > 0; mat.opacity = 1 - solidA * solidA; mat.depthWrite = solidA === 0; sandPts.visible = solidA < 1;
+  // packing: settled sand swells until the grains touch and the knot reads as one solid band; any change loosens it back into sand
+  const wantPack = shape === 'knot' && !swept && !hold && (still || since > 1400);
+  pack += ((wantPack ? 1 : 0) - pack) * (wantPack ? (still ? 1 : 0.045) : 0.25);
+  mat.size = baseSize * (1 + pack * (PACK - 1));
   if (shape === 'dna' && glabel) { const [gx, gy] = toScreen(0, HRAD + 0.55); glabel.style.left = gx + '%'; glabel.style.top = gy + '%'; }
   for (let i = 0; i < N; i++) { const j = i * 3; let X, Y, Z = 0, C;
     if (swept || hold) { X = pile[2 * i]; Y = pile[2 * i + 1]; C = col.subarray(j, j + 3); }
     else if (shape === 'knot') { const p = nodeAt(knot, kU[i]), k = p[3], k2 = (k + 1) % knot.n, f = kU[i] - Math.floor(kU[i]);
       let nx = kNx[k] + (kNx[k2] - kNx[k]) * f, ny = kNy[k] + (kNy[k2] - kNy[k]) * f; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
-      X = p[0] + nx * kB[i] * knot.w; Y = p[1] + ny * kB[i] * knot.w; Z = p[2] + (Math.abs(kB[i]) > 0.87 ? -0.002 : 0);
+      X = p[0] + nx * kB[i] * knot.w; Y = p[1] + ny * kB[i] * knot.w; Z = p[2] + (kRole[i] ? -0.002 : 0);
       C = kC.subarray(j, j + 3); if (hover >= 0 && knot.reg[k] === hover) C = mix(C, d ? [1, 0.9, 0.7] : [0.86, 0.62, 0.32], 0.35); }
     else if (shape === 'beat') { const p = nodeAt(beat, bU[i]), k = p[3];
       if (bMode[i] === 0) { X = p[0] + bOx[i]; Y = p[1] + bOy[i]; Z = 0.1; const dd = (X - px) / 0.16, glow = Math.exp(-dd * dd) + (X < px ? 0.35 * Math.exp(-(px - X) * 2.5) : 0); C = mix(ink, RED, Math.min(1, glow)); }
@@ -286,7 +275,7 @@ const tick = t => { requestAnimationFrame(tick); if (!vis) return;
       if (hS[i] < 2) { const a = th + hS[i] * Math.PI; y = HRAD * Math.cos(a); z = HRAD * Math.sin(a); }
       else { const u = hV[i]; y = HRAD * ((1 - u) * Math.cos(th) + u * Math.cos(th + Math.PI)); z = HRAD * ((1 - u) * Math.sin(th) + u * Math.sin(th + Math.PI)); }
       X = x; Y = y * 0.92 + z * 0.12; Z = z; let dc = hC.subarray(j, j + 3); if (d && !hRole[i]) dc = mix(dc, [1, 1, 1], 0.25); C = mix(dc, bg, Math.max(0, -z / HRAD) * 0.5); }
-    const k = still ? 1 : swept ? spd[i] * 0.8 : settled && r ? (shape === 'knot' ? 0.7 : 0.38) : since < 120 ? 0.02 : spd[i];
+    const k = still ? 1 : swept ? spd[i] * 0.8 : settled && r ? 0.85 : since < 120 ? 0.02 : spd[i];
     pos[j] += (X - pos[j]) * k; pos[j + 1] += (Y - pos[j + 1]) * k; pos[j + 2] = Z;
     const ck = still ? 1 : 0.14; col[j] += (C[0] - col[j]) * ck; col[j + 1] += (C[1] - col[j + 1]) * ck; col[j + 2] += (C[2] - col[j + 2]) * ck; }
   geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; ren.render(sc, cam); };
