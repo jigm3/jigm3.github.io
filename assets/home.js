@@ -204,7 +204,7 @@ for (let i = 0; i < N; i++) { const j = i * 3; spd[i] = 0.05 + 0.06 * R();
   const a = R() * TAU, pr = Math.pow(R(), 0.7) * 0.5; pos[j] = Math.cos(a) * pr; pos[j + 1] = -2.4 + R() * 0.5 * (0.5 - pr); pos[j + 2] = 0; col.set(kC.subarray(j, j + 3), j);
 }
 const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-sc.add(new THREE.Points(geo, mat));
+const sand = new THREE.Points(geo, mat); sc.add(sand);
 
 
 /* colours follow the theme: read the page's ink and background */
@@ -219,7 +219,34 @@ for (let i = 0; i < N; i++) { const j = i * 3; kRole[i] = Math.abs(kB[i]) === 1 
 const paint = () => { TH = css(); const d = TH.dark;
   const f1 = col3(d ? '#c43a44' : '#741021'), f2 = col3(d ? '#d4545a' : '#8c1a2c'), g1 = col3(d ? '#e4bf6a' : '#c0963f'), g2 = col3(d ? '#f0d08a' : '#d4ad5a');
   for (let i = 0; i < N; i++) { const j = i * 3; kC.set(kRole[i] === 0 ? mix(f1, f2, kRnd[i] * 0.35) : mix(g1, g2, kRnd[i] * 0.5), j); } };
-paint(); new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+paint(); new MutationObserver(() => { paint(); if (typeof paintGlass === 'function') paintGlass(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+/* ---------- the DNA, in glass: once the sand has poured into a helix, a glossy two-strand ribbon takes over ---------- */
+const glass = new THREE.Group(); glass.visible = false; sc.add(glass);
+const GHL = 5.4, GR = 0.78, GTURNS = 2.2, GFLAG = ['#2f6fd0', '#f4f1e8', '#c2362b', '#2f8a4b', '#e8b33a'];
+sc.add(new THREE.HemisphereLight(0xffffff, 0x554433, 0.75));
+const gKey = new THREE.DirectionalLight(0xffffff, 0.9); gKey.position.set(3, 5, 8); sc.add(gKey);
+const gRim = new THREE.DirectionalLight(0xffe6cc, 0.6); gRim.position.set(-6, -3, -5); sc.add(gRim);
+{ // a soft studio sky for the glossy surfaces to reflect
+  const pm = new THREE.PMREMGenerator(ren), es = new THREE.Scene(), g = new THREE.SphereGeometry(20, 32, 16), c = [], p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const v = 0.3 + 0.7 * Math.max(0, p.getY(i) / 20); c.push(v, v * 0.97, v * 0.93); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true })));
+  const l = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); l.position.set(0, 12, 4); l.lookAt(0, 0, 0); es.add(l);
+  sc.environment = pm.fromScene(es, 0.04).texture; }
+const gAt = (t, s) => { const a = t * GTURNS * TAU + s * Math.PI; return new THREE.Vector3((t - 0.5) * GHL, GR * Math.cos(a), GR * Math.sin(a)); };
+const gMats = [], gStrand = [], gRungs = [], gHi = [];
+const gMat = (o) => { const m = new THREE.MeshPhysicalMaterial(Object.assign({ metalness: 0.1, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, transparent: true, opacity: 0, envMapIntensity: 1.3 }, o)); gMats.push([m, o.op || 1]); return m; };
+for (let s = 0; s < 2; s++) { const pts = []; for (let t = -0.01; t <= 1.01; t += 0.004) pts.push(gAt(t, s));
+  const m = gMat({ color: 0xffffff, op: 0.86 }); gStrand.push(m); glass.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 420, 0.075, 18, false), m)); }
+const gRod = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), L = d.length(), o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 12, 1), m);
+  o.position.copy(a).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o; };
+const gThin = gMat({ color: 0xffffff, roughness: 0.3, op: 0.4 });
+for (let k = 0; k < 30; k++) { const t = (k + 0.5) / 30, a = gAt(t, 0), b = gAt(t, 1), hi = k >= 12 && k <= 16;
+  if (hi) { const c = new THREE.Color(GFLAG[k - 12]), m = gMat({ color: c, emissive: c, emissiveIntensity: 0.55, roughness: 0.2, op: 1 }); gHi.push(m);
+    glass.add(gRod(a, b, 0.05, m)); const bead = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14), m); bead.position.copy(a).lerp(b, 0.5); glass.add(bead); }
+  else glass.add(gRod(a, b, 0.014, gThin)); }
+const paintGlass = () => { const d = document.documentElement.classList.contains('jt-esp'); gStrand[0].color.set(d ? '#5b8fe0' : '#1d4e89'); gStrand[1].color.set(d ? '#e0646a' : '#8f2a22'); gThin.color.set(d ? '#f4ece6' : '#2a241f'); };
+let glassK = 0; paintGlass();
 
 /* ---------- state + interaction ---------- */
 let shape = 'knot', switchT = performance.now(), phase = 0, hold = !!window.jtIntro, hover = -1, lastHover = -2, quiet = 0;
@@ -288,6 +315,12 @@ const tick = t => { requestAnimationFrame(tick); if (!vis && knot.grab < 0) retu
     const k = still ? 1 : settled && shape === 'knot' ? 0.85 : since < 120 ? 0.02 : spd[i];
     pos[j] += (X - pos[j]) * k; pos[j + 1] += (Y - pos[j + 1]) * k; pos[j + 2] = Z;
     const ck = still ? 1 : 0.14; col[j] += (C[0] - col[j]) * ck; col[j + 1] += (C[1] - col[j + 1]) * ck; col[j + 2] += (C[2] - col[j + 2]) * ck; }
+  // the glass helix fades in over the settled sand, which melts away underneath it; it turns in step with the sand
+  const wantGlass = shape === 'dna' && !hold && (still || since > 900);
+  glassK += ((wantGlass ? 1 : 0) - glassK) * (still ? 1 : wantGlass ? 0.07 : 0.2);
+  glass.visible = glassK > 0.005; glass.rotation.x = phase;
+  if (glass.visible) { for (const [m, op] of gMats) m.opacity = op * glassK; const pulse = 0.5 + 0.5 * Math.sin(t / 420); for (const m of gHi) m.emissiveIntensity = 0.4 + pulse * 0.45; }
+  mat.size *= Math.max(0, 1 - glassK * 1.25); sand.visible = glassK < 0.8;
   geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; ren.render(sc, cam); };
 requestAnimationFrame(tick);
 if (location.hash === '#dna') setTimeout(() => setShape('dna'), still ? 0 : 1400);
