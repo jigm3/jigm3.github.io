@@ -1,13 +1,10 @@
-/* Life: the record shelf. Cover art comes from Spotify's public embed info; if that can't load, the hand-set sleeve shows instead. */
+/* Life: the record shelf. Covers load from Spotify's image server; if one can't load, the hand-set sleeve under it shows instead. */
 (()=>{
 const shelf=document.getElementById('shelf'),player=document.getElementById('player'),frame=document.getElementById('pframe'),close=document.getElementById('pclose'),hint=document.querySelector('.shint');
 if(!shelf)return;
 const sleeves=[...shelf.querySelectorAll('.sleeve')],idle=hint?hint.textContent:'';
 const name=b=>{const l=b.closest('.rec').querySelector('.rl');return l.querySelector('b').textContent+' · '+l.querySelector('span').textContent;};
 sleeves.forEach(b=>{
-  fetch('https://open.spotify.com/oembed?url='+encodeURIComponent('https://open.spotify.com/album/'+b.dataset.id))
-    .then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.thumbnail_url)return;const img=new Image();img.alt='';img.decoding='async';
-      img.onload=()=>{b.querySelector('.cover').appendChild(img);b.classList.add('art');};img.src=j.thumbnail_url;}).catch(()=>{});
   b.addEventListener('pointerenter',()=>{if(!cur&&hint)hint.textContent=name(b);});
   b.addEventListener('pointerleave',()=>{if(!cur&&hint)hint.textContent=idle;});
   b.addEventListener('focus',()=>{if(!cur&&hint)hint.textContent=name(b);});
