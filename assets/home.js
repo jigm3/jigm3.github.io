@@ -304,7 +304,11 @@ if (location.hash === '#dna') setTimeout(() => setShape('dna'), still ? 0 : 1400
 const split=document.getElementById('me');
 if(split){
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const io=new IntersectionObserver(es=>es.forEach(e=>split.classList.toggle('in',e.intersectionRatio>.35)),{threshold:[0,.35,.6]});io.observe(split);
+  // scroll progress: the two halves rise like curtains, Roots a beat before Life
+  const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);let raf=0;
+  const prog=()=>{raf=0;const r=split.getBoundingClientRect(),p=1-r.top/innerHeight;
+    split.style.setProperty('--a',ease((p-.08)/.7).toFixed(3));split.style.setProperty('--b',ease((p-.2)/.7).toFixed(3));};
+  if(!still){prog();addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(prog);},{passive:true});addEventListener('resize',prog);}
   const more=document.querySelector('.more');
   if(more)more.addEventListener('click',e=>{e.preventDefault();scrollTo({top:scrollY+split.getBoundingClientRect().top,behavior:still?'auto':'smooth'});});
   split.querySelectorAll('.half').forEach(a=>a.addEventListener('click',e=>{

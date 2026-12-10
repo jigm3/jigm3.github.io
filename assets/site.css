@@ -409,36 +409,54 @@ html:not(.jt-bone):not(.jt-dark):not(.jt-esp) body.pg-life{--bg:#1d1228;--w0:#0f
 .more span{display:inline-block;animation:jtNudge 2.2s ease-in-out infinite}
 .more:hover,.more:focus-visible{color:var(--ink)}
 @keyframes jtNudge{0%,60%,100%{transform:none}30%{transform:translateY(4px)}}
-
-.split{position:relative;z-index:5;display:flex;height:100svh;margin-top:clamp(40px,8vh,90px);background:var(--bg)}
-.half{position:relative;flex:1 1 0;min-width:0;overflow:hidden;color:#fbf7f0;text-decoration:none;display:flex;align-items:flex-end;
-  transition:flex-grow .75s cubic-bezier(.65,0,.25,1)}
-.half:focus-visible{outline:2px solid var(--acc);outline-offset:-6px}
+/* --a and --b run 0 → 1 as each half rises into view (set from the scroll position) */
+.split{--a:1;--b:1;--life:#b8694f;--life2:#d9a089;--lifeA:.26;--photo:.62;
+  position:relative;z-index:5;display:flex;gap:clamp(12px,1.6vw,22px);height:100svh;padding:clamp(14px,2vw,26px);box-sizing:border-box;margin-top:clamp(40px,8vh,90px)}
+html.jt-esp .split{--life:#ff8fb1;--life2:#c2577a;--lifeA:.2;--photo:.5}
+.half{position:relative;flex:1 1 0;min-width:0;overflow:hidden;border-radius:22px;color:var(--ink);text-decoration:none;display:flex;align-items:flex-end;
+  border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);
+  background:color-mix(in srgb,var(--bg) 35%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  transition:flex-grow .75s cubic-bezier(.65,0,.25,1),border-radius .6s,border-color .4s}
+.h-roots{--p:var(--a);clip-path:inset(calc((1 - var(--a)) * 100%) 0 0 0 round 22px);transform:translateY(calc((1 - var(--a)) * 60px))}
+.h-life{--p:var(--b);clip-path:inset(calc((1 - var(--b)) * 100%) 0 0 0 round 22px);transform:translateY(calc((1 - var(--b)) * 60px))}
+.half:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .hbg{position:absolute;inset:0;overflow:hidden}
-.h-roots .hbg{background:#1a2442}
-.h-roots .hbg img{width:100%;height:100%;object-fit:cover;opacity:.78;transform:scale(1.06);transition:transform 1.4s cubic-bezier(.2,.7,.2,1),opacity .6s}
-.h-roots .hbg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,16,38,0) 35%,rgba(10,16,38,.78))}
-.h-life .hbg{background:radial-gradient(120% 90% at 70% 20%,#5a3a72,#24152f 70%)}
-.disc{position:absolute;width:min(70vh,46vw);aspect-ratio:1;right:-14%;top:12%;border-radius:50%;
-  background:radial-gradient(circle,#e0a73a 0 15%,#0c0c0c 15.6% 17%,transparent 17.4%),repeating-radial-gradient(circle,#141414 0 1.6px,#222 1.6px 3.2px);
-  box-shadow:0 30px 60px -20px rgba(0,0,0,.7);animation:jtSpin 9s linear infinite;opacity:.92}
-.disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 30deg,transparent 0 40deg,rgba(255,255,255,.08) 55deg,transparent 70deg 220deg,rgba(255,255,255,.06) 235deg,transparent 250deg)}
-.hin{position:relative;z-index:2;display:flex;flex-direction:column;padding:0 clamp(24px,5vw,72px) clamp(40px,9vh,96px);
-  opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
-.h-life .hin{transition-delay:.12s}
-.split.in .hin{opacity:1;transform:none}
-.hbo{font:400 clamp(26px,3vw,40px)/1.3 "Noto Serif Tibetan",serif;opacity:.85}
-.hin b{font:500 clamp(54px,7vw,104px)/.95 Fraunces,Georgia,serif;letter-spacing:-.03em}
-.hin small{font-size:15px;opacity:.78;margin-top:12px}
-@media(hover:hover){.half:hover{flex-grow:1.3}.h-roots:hover .hbg img{transform:scale(1.0)}}
+/* Roots: the photo shows through, faded into the page colour */
+.h-roots .hbg img{width:100%;height:100%;object-fit:cover;opacity:var(--photo);filter:saturate(.85);
+  transform:translateY(calc((1 - var(--p)) * -60px)) scale(1.12);transition:transform 1.4s cubic-bezier(.2,.7,.2,1),opacity .6s}
+html.jt-bone .h-roots .hbg img{mix-blend-mode:multiply}
+.h-roots .hbg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 0%,transparent) 30%,color-mix(in srgb,var(--bg) 92%,transparent) 88%)}
+/* Life: a soft wash in a colour picked to sit well on each theme, with the records fanned out */
+.h-life .hbg{background:radial-gradient(110% 80% at 75% 25%,color-mix(in srgb,var(--life) calc(var(--lifeA) * 100%),transparent),transparent 70%),
+  linear-gradient(160deg,color-mix(in srgb,var(--life2) 14%,transparent),transparent 60%)}
+.h-life .hbg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,color-mix(in srgb,var(--bg) 85%,transparent) 92%)}
+.fan{position:absolute;left:50%;top:44%;width:min(36vh,22vw);aspect-ratio:1;translate:-30% -50%;transform:translateY(calc((1 - var(--p)) * 80px))}
+.fan .disc{position:absolute;inset:4%;border-radius:50%;translate:38% -2%;
+  background:radial-gradient(circle,var(--life) 0 15%,#0c0c0c 15.6% 17%,transparent 17.4%),repeating-radial-gradient(circle,#161616 0 1.4px,#242424 1.4px 2.8px);
+  box-shadow:0 26px 50px -20px rgba(0,0,0,.55);animation:jtSpin 9s linear infinite}
+.fan .disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 30deg,transparent 0 40deg,rgba(255,255,255,.08) 55deg,transparent 70deg 220deg,rgba(255,255,255,.06) 235deg,transparent 250deg)}
+.fan img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:4px;box-shadow:0 22px 40px -18px rgba(0,0,0,.5);
+  transform-origin:50% 110%;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.fan img:nth-of-type(1){transform:rotate(calc(var(--p) * -16deg)) translateX(calc(var(--p) * -34%));opacity:.72}
+.fan img:nth-of-type(2){transform:rotate(calc(var(--p) * -6deg)) translateX(calc(var(--p) * -12%));opacity:.85}
+.fan img:nth-of-type(3){transform:rotate(calc(var(--p) * 5deg));opacity:.95}
+@media(hover:hover){.h-life:hover .fan img:nth-of-type(1){transform:rotate(-22deg) translateX(-44%)}.h-life:hover .fan img:nth-of-type(2){transform:rotate(-9deg) translateX(-16%)}.h-life:hover .fan img:nth-of-type(3){transform:rotate(8deg) translateX(6%)}
+  .half:hover{flex-grow:1.25;border-color:color-mix(in srgb,var(--ink) 22%,transparent)}.h-roots:hover .hbg img{transform:scale(1.04)}}
+.hin{position:relative;z-index:2;display:flex;flex-direction:column;padding:0 clamp(24px,4vw,60px) clamp(32px,7vh,72px);
+  opacity:calc((var(--p) - .45) * 2.2);transform:translateY(calc((1 - var(--p)) * 40px))}
+.hbo{font:400 clamp(24px,2.6vw,36px)/1.3 "Noto Serif Tibetan",serif;color:var(--acc)}
+.h-life .hbo{color:var(--life)}
+.hin b{font:500 clamp(52px,6.6vw,100px)/.95 Fraunces,Georgia,serif;letter-spacing:-.03em}
+.hin small{font-size:15px;color:var(--mute);margin-top:12px}
 /* picking a side: it widens to the full screen, then settles into the page colour */
-.split.going .half{flex-grow:.0001;pointer-events:none}
-.split.going .half.pick{flex-grow:1}
+.split.going{gap:0;padding:0;transition:gap .6s,padding .6s}
+.split.going .half{flex-grow:.0001;pointer-events:none;border-radius:0;border-color:transparent}
+.split.going .half.pick{flex-grow:1;clip-path:none}
 .half::after{content:"";position:absolute;inset:0;z-index:3;background:var(--bg);opacity:0;transition:opacity .4s ease .42s}
 .half.pick::after{opacity:1}
-.split.going .hin{opacity:0;transform:translateY(-14px);transition:opacity .3s,transform .5s}
-@media(max-width:700px){.split{flex-direction:column}.half{align-items:flex-end}.disc{width:62vw;right:-18%;top:6%}.hin{padding-bottom:28px}}
-@media(prefers-reduced-motion:reduce){.disc,.more span{animation:none}.hin{transition:none}}
+.split.going .hin{opacity:0;transition:opacity .3s}
+@media(max-width:700px){.split{flex-direction:column}.fan{width:34vw;top:40%}.hin{padding-bottom:22px}.hin b{font-size:48px}}
+@media(prefers-reduced-motion:reduce){.fan .disc,.more span{animation:none}.split{--a:1!important;--b:1!important}}
 
 /* the name's hover area is its own fixed box; the letters (which change size when they swap) never count */
 #name{position:relative}
