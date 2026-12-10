@@ -57,10 +57,10 @@ const R_=[
  {id:'work',name:'Work and research',col:'#e2b04a',href:'work.html'},
  {id:'life',name:'Life',col:'#6b4c8a',href:'life.html'},
  {id:'contact',name:'Contact',col:'#c0392b',href:'contact.html'}];
-const go=i=>{const a=document.querySelector('.homenav a[data-p="'+R_[i].id+'"]');if(a)a.click();else location.href=R_[i].href;};
+const go=i=>{const a=document.querySelector('.homenav a[data-p="'+R_[i].id+'"],.split a[data-p="'+R_[i].id+'"]');if(a)a.click();else location.href=R_[i].href;};
 const homenav=document.querySelector('.homenav');
-let hover=-1;const setHover=i=>{hover=i;if(homenav)homenav.querySelectorAll('a').forEach((a,j)=>a.classList.toggle('on',j===i));};
-if(homenav){homenav.querySelectorAll('a').forEach((a,j)=>{a.addEventListener('pointerenter',()=>setHover(j));a.addEventListener('focus',()=>setHover(j));a.addEventListener('pointerleave',()=>setHover(-1));a.addEventListener('blur',()=>setHover(-1));});}
+let hover=-1;const ix=a=>R_.findIndex(r=>r.id===a.dataset.p);const setHover=i=>{hover=i;if(homenav)homenav.querySelectorAll('a').forEach(a=>a.classList.toggle('on',i>=0&&ix(a)===i));};
+if(homenav){homenav.querySelectorAll('a').forEach(a=>{const j=ix(a);a.addEventListener('pointerenter',()=>setHover(j));a.addEventListener('focus',()=>setHover(j));a.addEventListener('pointerleave',()=>setHover(-1));a.addEventListener('blur',()=>setHover(-1));});}
 const fig=document.getElementById('fig'),tip=document.getElementById('tip');
 /* The symbol: an endless knot of sand you can pull, a heartbeat that rises into the Himalaya, and the DNA they share.
    Every shape is drawn by the same grains, so each one pours into the others. */
@@ -297,3 +297,27 @@ if (location.hash === '#dna') setTimeout(() => setShape('dna'), still ? 0 : 1400
 /* Bracket buttons: each word's box eases between its English and Tibetan widths, so the brackets breathe instead of jumping */
 (()=>{const fit=()=>document.querySelectorAll('.homenav .w').forEach(w=>{const e=w.querySelector('.e'),t=w.querySelector('.t');if(!e||!t)return;w.style.setProperty('--ew',e.getBoundingClientRect().width+'px');w.style.setProperty('--tw',Math.max(t.scrollWidth,t.getBoundingClientRect().width)+'px');});
 (document.fonts&&document.fonts.ready||Promise.resolve()).then(fit);addEventListener('resize',fit);if(document.fonts){document.fonts.load('18px "Noto Serif Tibetan"','རྩ་བ།').then(fit,()=>{});document.fonts.addEventListener('loadingdone',fit);}})();
+
+/* The split: scrolling past the work lifts the page into two halves. Picking one widens it to fill the screen,
+   it settles into that page's own colour, and then the page opens. */
+{
+const split=document.getElementById('me');
+if(split){
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const io=new IntersectionObserver(es=>es.forEach(e=>split.classList.toggle('in',e.intersectionRatio>.35)),{threshold:[0,.35,.6]});io.observe(split);
+  const more=document.querySelector('.more');
+  if(more)more.addEventListener('click',e=>{e.preventDefault();scrollTo({top:scrollY+split.getBoundingClientRect().top,behavior:still?'auto':'smooth'});});
+  split.querySelectorAll('.half').forEach(a=>a.addEventListener('click',e=>{
+    if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();if(split.classList.contains('going'))return;
+    const go=()=>{try{sessionStorage.setItem('jt-vt',JSON.stringify({from:'index',to:a.dataset.p,type:'up',title:false,at:Date.now()}));}catch(err){}location.href=a.href;};
+    if(still){go();return;}
+    const r=split.getBoundingClientRect();if(Math.abs(r.top)>4)scrollTo({top:scrollY+r.top,behavior:'instant'});
+    split.classList.add('going');a.classList.add('pick');setTimeout(go,820);}));
+  // as you scroll, the work drifts up and softens while the split rises underneath
+  const hg=document.querySelector('.home .hgrid');let tick=0;
+  if(hg&&!still)addEventListener('scroll',()=>{if(tick)return;tick=requestAnimationFrame(()=>{tick=0;const k=Math.min(1,Math.max(0,scrollY/innerHeight));
+    hg.style.transform=k?'translateY('+(-k*70).toFixed(1)+'px) scale('+(1-k*.05).toFixed(3)+')':'';hg.style.opacity=k?(1-k*.75).toFixed(3):'';});},{passive:true});
+  addEventListener('pageshow',e=>{if(e.persisted){split.classList.remove('going');split.querySelectorAll('.pick').forEach(x=>x.classList.remove('pick'));}});
+}
+}
