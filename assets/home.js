@@ -57,7 +57,7 @@ const R_=[
  {id:'work',name:'Work and research',col:'#e2b04a',href:'work.html'},
  {id:'life',name:'Life',col:'#6b4c8a',href:'life.html'},
  {id:'contact',name:'Contact',col:'#c0392b',href:'contact.html'}];
-const go=i=>{const a=document.querySelector('.homenav a[data-p="'+R_[i].id+'"],.split a[data-p="'+R_[i].id+'"]');if(a)a.click();else location.href=R_[i].href;};
+const go=i=>{const a=document.querySelector('.homenav a[data-p="'+R_[i].id+'"],.mesplit a[data-p="'+R_[i].id+'"]');if(a)a.click();else location.href=R_[i].href;};
 const homenav=document.querySelector('.homenav');
 let hover=-1;const ix=a=>R_.findIndex(r=>r.id===a.dataset.p);const setHover=i=>{hover=i;if(homenav)homenav.querySelectorAll('a').forEach(a=>a.classList.toggle('on',i>=0&&ix(a)===i));};
 if(homenav){homenav.querySelectorAll('a').forEach(a=>{const j=ix(a);a.addEventListener('pointerenter',()=>setHover(j));a.addEventListener('focus',()=>setHover(j));a.addEventListener('pointerleave',()=>setHover(-1));a.addEventListener('blur',()=>setHover(-1));});}
@@ -342,7 +342,7 @@ if(split){
   const prog=()=>{raf=0;const r=split.getBoundingClientRect(),p=1-r.top/innerHeight;
     split.style.setProperty('--a',ease((p-.08)/.7).toFixed(3));split.style.setProperty('--b',ease((p-.2)/.7).toFixed(3));};
   if(!still){prog();addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(prog);},{passive:true});addEventListener('resize',prog);}
-  const more=document.querySelector('.more');
+  const more=document.querySelector('.restme');
   if(more)more.addEventListener('click',e=>{e.preventDefault();scrollTo({top:scrollY+split.getBoundingClientRect().top,behavior:still?'auto':'smooth'});});
   split.querySelectorAll('.half').forEach(a=>a.addEventListener('click',e=>{
     if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
