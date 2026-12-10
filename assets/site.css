@@ -422,14 +422,14 @@ html.jt-esp .split{--life:#ff8fb1;--life2:#c2577a;--lifeA:.2;--photo:.5}
 .half:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .hbg{position:absolute;inset:0;overflow:hidden}
 /* Roots: the photo shows through, faded into the page colour */
-.h-roots .hbg img{width:100%;height:100%;object-fit:cover;opacity:var(--photo);filter:saturate(.85);
+.hbg img{width:100%;height:100%;object-fit:cover;opacity:var(--photo);filter:saturate(.85);
   transform:translateY(calc((1 - var(--p)) * -60px)) scale(1.12);transition:transform 1.4s cubic-bezier(.2,.7,.2,1),opacity .6s}
-html.jt-bone .h-roots .hbg img{mix-blend-mode:multiply}
-.h-roots .hbg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 0%,transparent) 30%,color-mix(in srgb,var(--bg) 92%,transparent) 88%)}
+html.jt-bone .hbg img{mix-blend-mode:multiply}
+.h-roots .hbg img{object-position:46% 50%}.h-life .hbg img{object-position:62% 62%}
+.hbg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 0%,transparent) 30%,color-mix(in srgb,var(--bg) 92%,transparent) 88%)}
 /* Life: a soft wash in a colour picked to sit well on each theme, with the records fanned out */
 .h-life .hbg{background:radial-gradient(110% 80% at 75% 25%,color-mix(in srgb,var(--life) calc(var(--lifeA) * 100%),transparent),transparent 70%),
   linear-gradient(160deg,color-mix(in srgb,var(--life2) 14%,transparent),transparent 60%)}
-.h-life .hbg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,color-mix(in srgb,var(--bg) 85%,transparent) 92%)}
 .fan{position:absolute;left:50%;top:44%;width:min(36vh,22vw);aspect-ratio:1;translate:-30% -50%;transform:translateY(calc((1 - var(--p)) * 80px))}
 .fan .disc{position:absolute;inset:4%;border-radius:50%;translate:38% -2%;
   background:radial-gradient(circle,var(--life) 0 15%,#0c0c0c 15.6% 17%,transparent 17.4%),repeating-radial-gradient(circle,#161616 0 1.4px,#242424 1.4px 2.8px);
@@ -441,7 +441,7 @@ html.jt-bone .h-roots .hbg img{mix-blend-mode:multiply}
 .fan img:nth-of-type(2){transform:rotate(calc(var(--p) * -6deg)) translateX(calc(var(--p) * -12%));opacity:.85}
 .fan img:nth-of-type(3){transform:rotate(calc(var(--p) * 5deg));opacity:.95}
 @media(hover:hover){.h-life:hover .fan img:nth-of-type(1){transform:rotate(-22deg) translateX(-44%)}.h-life:hover .fan img:nth-of-type(2){transform:rotate(-9deg) translateX(-16%)}.h-life:hover .fan img:nth-of-type(3){transform:rotate(8deg) translateX(6%)}
-  .half:hover{flex-grow:1.25;border-color:color-mix(in srgb,var(--ink) 22%,transparent)}.h-roots:hover .hbg img{transform:scale(1.04)}}
+  .half:hover{flex-grow:1.25;border-color:color-mix(in srgb,var(--ink) 22%,transparent)}.half:hover .hbg img{transform:scale(1.04)}}
 .hin{position:relative;z-index:2;display:flex;flex-direction:column;padding:0 clamp(24px,4vw,60px) clamp(32px,7vh,72px);
   opacity:calc((var(--p) - .45) * 2.2);transform:translateY(calc((1 - var(--p)) * 40px))}
 .hbo{font:400 clamp(24px,2.6vw,36px)/1.3 "Noto Serif Tibetan",serif;color:var(--acc)}
