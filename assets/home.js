@@ -34,6 +34,8 @@ const setName=v=>{if(v===bo)return;bo=v;nameEl.classList.toggle('bo',v);
   lns.forEach((el,i)=>{const t=v?el.dataset.bo:el.dataset.en;
     if(ok){try{A.animate(el,{innerHTML:A.scrambleText({text:t,chars:v?tib:'a-zA-Z',cursor:false,revealRate:v?30:36,settleDuration:160,settleRate:40,override:false}),delay:i*50});}catch(e){el.textContent=t;}}
     else el.textContent=t;});};
+const lockName=()=>{if(bo)return;nameEl.style.width='';const w=nameEl.getBoundingClientRect().width;nameEl.style.width=w+'px';};
+(document.fonts&&document.fonts.ready||Promise.resolve()).then(lockName);addEventListener('resize',lockName);
 nameEl.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!document.documentElement.classList.contains('knotgrab'))setName(true);});
 nameEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')setName(false);});
 nameEl.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')setName(!bo);});
@@ -214,7 +216,7 @@ paint(); new MutationObserver(paint).observe(document.documentElement, { attribu
 /* ---------- state + interaction ---------- */
 let shape = 'knot', switchT = performance.now(), phase = 0, hold = !!window.jtIntro, hover = -1, lastHover = -2, quiet = 0;
 const btn = document.getElementById('dnaBtn'), cap = document.getElementById('cap'), dnaBox = document.getElementById('dna'), glabel = document.getElementById('glabel');
-const HINT = { knot: 'Pull the knot anywhere. Its centre opens my roots in DNA.', dna: 'Click the helix to go back to the knot.' };
+const HINT = { knot: 'The endless knot is one of Buddhism’s eight auspicious symbols: a single cord with no beginning and no end, for how everything is bound together. Pull it anywhere; its centre opens my roots in DNA.', dna: 'Click the helix to go back to the knot.' };
 const hov = g => { if (g === hover) return; hover = g; setHover(g); quiet = 0; };
 const setShape = s => { if (s === shape) return; shape = s; switchT = performance.now(); quiet = 0;
   if (btn) { btn.setAttribute('aria-pressed', String(s === 'dna')); btn.querySelector('span').textContent = s === 'dna' ? 'endless knot' : 'roots in dna'; }
@@ -227,7 +229,8 @@ if (hold) for (let i = 0; i < N; i++) { pos[i * 3] = pile[2 * i]; pos[i * 3 + 1]
 // the layer ignores the mouse so the page stays clickable; the document decides when you're touching the knot
 let down = null, moved = 0, sx = 0, sy = 0; const root = document.documentElement;
 const nearKnot = (e, lim) => { if (shape !== 'knot' || hold) return -1; const [x, y] = toWorld(e.clientX, e.clientY); return nearest(knot, x, y, lim); };
-const tipAt = (e, t) => { tip.textContent = t; tip.style.left = (e.clientX - FR.left) + 'px'; tip.style.top = (e.clientY - FR.top) + 'px'; tip.style.opacity = 1; };
+tip.classList.add('float'); document.body.appendChild(tip);
+const tipAt = (e, t) => { tip.textContent = t; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.style.opacity = 1; };
 addEventListener('pointerdown', e => { if (e.button) return; const k = nearKnot(e, 0.36);
   if (k < 0) { if (shape === 'dna' && fig.contains(e.target)) down = { dna: true }; return; }
   e.preventDefault(); down = { k }; moved = 0; sx = e.clientX; sy = e.clientY; const [x, y] = toWorld(e.clientX, e.clientY);
@@ -268,7 +271,7 @@ const tick = t => { requestAnimationFrame(tick); if (!vis && knot.grab < 0) retu
     else if (shape === 'knot') { const p = nodeAt(knot, kU[i]), k = p[3], k2 = (k + 1) % knot.n, f = kU[i] - Math.floor(kU[i]);
       let nx = kNx[k] + (kNx[k2] - kNx[k]) * f, ny = kNy[k] + (kNy[k2] - kNy[k]) * f; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
       const off = kRole[i] ? kB[i] * edgeOff : kB[i] * faceLim;
-      X = p[0] + nx * off; Y = p[1] + ny * off; Z = p[2] + (kRole[i] ? -0.002 : 0);
+      X = p[0] + nx * off; Y = p[1] + ny * off; Z = (p[2] > 0.04 ? 0.3 : p[2] < -0.04 ? -0.3 : 0) + (kRole[i] ? -0.01 : 0);
       C = kC.subarray(j, j + 3); if (hover >= 0 && knot.reg[k] === hover) C = mix(C, d ? [1, 0.9, 0.7] : [0.86, 0.62, 0.32], 0.3); }
     else { const x = (hT[i] - 0.5) * HL, th = hT[i] * TURNS * TAU + phase; let y, z;
       if (hS[i] < 2) { const a = th + hS[i] * Math.PI; y = HRAD * Math.cos(a); z = HRAD * Math.sin(a); }

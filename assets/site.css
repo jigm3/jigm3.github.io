@@ -191,7 +191,7 @@ html:not(.jt-bone):not(.jt-dark):not(.jt-esp) body.pg-contact{--bg:#2a0a10;--w0:
 /* Home: just the name, one line, five doors and the mandala */
 .home{padding:0 max(5vw,20px);min-height:calc(100svh - 110px);display:grid;align-items:center}
 .home .hgrid{padding:clamp(8px,2vw,24px) 0 clamp(28px,4vw,48px)}
-.home h1{font-size:clamp(60px,9.5vw,132px);font-weight:500;letter-spacing:-.03em;line-height:.95;min-height:1.95em;cursor:default;outline-offset:6px}
+.home h1{font-size:clamp(60px,9.5vw,132px);font-weight:500;letter-spacing:-.03em;line-height:.95;height:1.95em;overflow:visible;cursor:default;outline-offset:6px}
 .home h1 .ln{display:block;white-space:nowrap;font-family:Fraunces,"Noto Serif Tibetan",Georgia,serif;transition:font-size .22s ease,line-height .22s ease}
 .home h1.bo .ln{font-family:"Noto Serif Tibetan",serif;font-size:.66em;line-height:1.42;color:var(--acc)}
 .tagline{color:var(--mute);font-size:16px;line-height:1.6;max-width:44ch;margin:22px 0 0}
@@ -337,7 +337,7 @@ a.logo{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s}a.logo:h
 .sb i{font-style:normal;color:color-mix(in srgb,var(--ink) 28%,transparent);margin:0 5px;transition:color .25s}
 .sb:hover,.sb[aria-pressed=true]{color:var(--ink)}.sb:hover i,.sb[aria-pressed=true] i{color:var(--ink)}
 .sb:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
-.cap{text-align:center;font-size:12px;color:var(--mute);margin:6px 0 0;min-height:1.4em}
+.cap{text-align:center;font-size:12.5px;line-height:1.6;color:var(--mute);margin:8px auto 0;max-width:440px;min-height:3.2em}
 .fig canvas{touch-action:none}
 
 .themes .tt{width:30px;height:30px}
@@ -347,3 +347,7 @@ a.logo{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s}a.logo:h
 .fig{touch-action:none}
 html.knothover,html.knothover *{cursor:grab}
 html.knotgrab,html.knotgrab *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+
+/* tooltip floats above the knot layer */
+.tip.float{position:fixed;z-index:8}
+.glabel{z-index:6}
