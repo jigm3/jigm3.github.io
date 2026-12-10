@@ -48,7 +48,8 @@ const R_=[
  {id:'projects',name:'Projects',col:'#b03a2e',href:'projects.html'},
  {id:'community',name:'Community',col:'#2f7d4b',href:'community.html'},
  {id:'work',name:'Work and research',col:'#e2b04a',href:'work.html'},
- {id:'contact',name:'Contact',col:'#c0392b',href:'contact.html'}];
+ {id:'contact',name:'Contact',col:'#c0392b',href:'contact.html'},
+ {id:'life',name:'Life',col:'#6b4c8a',href:'life.html'}];
 const go=i=>{const a=document.querySelector('.homenav a[data-p="'+R_[i].id+'"]');if(a)a.click();else location.href=R_[i].href;};
 const homenav=document.querySelector('.homenav');
 let hover=-1;const setHover=i=>{hover=i;if(homenav)homenav.querySelectorAll('a').forEach((a,j)=>a.classList.toggle('on',j===i));};

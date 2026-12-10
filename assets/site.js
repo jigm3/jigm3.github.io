@@ -3,7 +3,7 @@
 const A=window.anime,still=matchMedia('(prefers-reduced-motion: reduce)').matches,ok=!!A&&!still;
 const tib='ཀཁགངཅཆཇཉཏཐདནཔཕབམཙཚཛཝཞཟའཡརལཤསཧཨ';
 const root=document.documentElement,PAGE=document.body.dataset.page||'home';
-const ORDER=['roots','projects','community','work','contact'];
+const ORDER=['roots','projects','community','work','life','contact'];
 window.jtUtil={A,ok,still,tib};
 
 /* Theme: light (Bone) or dark (Espresso), one button flips between them */
@@ -54,7 +54,7 @@ br.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')setB(true);});
 br.addEventListener('focus',()=>setB(true));br.addEventListener('blur',()=>setB(false));}}
 
 /* Page transitions: the old page drifts out, the new one glides in, and the word you clicked becomes the title */
-const PAGES=['index','roots','projects','community','work','contact'];
+const PAGES=['index','roots','projects','community','work','life','contact'];
 const pgOf=u=>{const m=new URL(u,location.href).pathname.match(/([\w-]+)\.html$/);return m?m[1]:'index';};
 const here=pgOf(location.href);
 let clicked=null,named=null;
